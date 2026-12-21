@@ -1,0 +1,12 @@
+{
+  "appId": "com.zhiban.companion",
+  "appName": "智伴助手",
+  "webDir": "www",
+  "server": {
+    "cleartext": true,
+    "androidScheme": "http"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

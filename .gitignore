@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.o
+*.log
+*.tmp
+zhiban-ui/toolchain/
+zhiban-ui/build/

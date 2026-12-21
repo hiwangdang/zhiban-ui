@@ -1,0 +1,624 @@
+#include "apps.h"
+#include "voice_hud.h"
+
+#include <arpa/inet.h>
+#include <ctype.h>
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <sys/time.h>
+#include <unistd.h>
+
+#define WEB_CTRL_PORT   9002
+#define MAX_CONF_BYTES  (512 * 1024)
+#define MAX_UPLOAD_SIZE (12 * 1024 * 1024)
+
+static int g_srv_fd = -1;
+
+static void send_all(int fd, const void *buf, size_t len) {
+    const uint8_t *p = (const uint8_t *)buf;
+    while (len > 0) {
+        ssize_t n = send(fd, p, len, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        p += n;
+        len -= (size_t)n;
+    }
+}
+
+static void send_resp(int fd, int status, const char *ctype, const void *body, size_t len) {
+    const char *msg = (status == 200) ? "OK" : (status == 204 ? "No Content" :
+                      (status == 400 ? "Bad Request" : (status == 404 ? "Not Found" : "Error")));
+    char hdr[512];
+    int n = snprintf(hdr, sizeof(hdr),
+        "HTTP/1.1 %d %s\r\n"
+        "Content-Type: %s\r\n"
+        "Content-Length: %zu\r\n"
+        "Access-Control-Allow-Origin: *\r\n"
+        "Access-Control-Allow-Methods: GET,POST,PUT,DELETE,OPTIONS\r\n"
+        "Access-Control-Allow-Headers: Content-Type\r\n"
+        "Cache-Control: no-cache\r\n"
+        "Connection: close\r\n\r\n",
+        status, msg, ctype, len);
+    send_all(fd, hdr, (size_t)n);
+    if (body && len > 0) send_all(fd, body, len);
+}
+
+static void send_json(int fd, int status, const char *json) {
+    send_resp(fd, status, "application/json; charset=utf-8", json, strlen(json));
+}
+
+static int hex_val(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static void url_decode(const char *src, char *dst, size_t cap) {
+    size_t j = 0;
+    for (size_t i = 0; src[i] && j + 1 < cap; i++) {
+        if (src[i] == '%' && src[i + 1] && src[i + 2]) {
+            int a = hex_val(src[i + 1]), b = hex_val(src[i + 2]);
+            if (a >= 0 && b >= 0) {
+                dst[j++] = (char)((a << 4) | b);
+                i += 2;
+                continue;
+            }
+        }
+        dst[j++] = (src[i] == '+') ? ' ' : src[i];
+    }
+    dst[j] = '\0';
+}
+static int query_param(const char *qs, const char *key, char *out, size_t cap) {
+    if (!qs || !key || !out || cap == 0) return 0;
+    out[0] = '\0';
+    size_t klen = strlen(key);
+    const char *p = qs;
+    while (*p) {
+        if (strncmp(p, key, klen) == 0 && p[klen] == '=') {
+            const char *v = p + klen + 1;
+            const char *amp = strchr(v, '&');
+            size_t len = amp ? (size_t)(amp - v) : strlen(v);
+            char enc[256];
+            if (len >= sizeof(enc)) len = sizeof(enc) - 1;
+            memcpy(enc, v, len);
+            enc[len] = '\0';
+            url_decode(enc, out, cap);
+            return 1;
+        }
+        const char *amp = strchr(p, '&');
+        if (!amp) break;
+        p = amp + 1;
+    }
+    return 0;
+}
+
+static int json_get_str(const char *src, const char *key, char *out, size_t cap) {
+    char pat[48];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    const char *p = strstr(src, pat);
+    if (!p) return 0;
+    p = strchr(p + strlen(pat), ':');
+    if (!p) return 0;
+    p++;
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p != '"') return 0;
+    p++;
+    size_t j = 0;
+    while (*p && *p != '"' && j + 1 < cap) {
+        if (*p == '\\' && p[1]) {
+            p++;
+            if (*p == 'n') out[j++] = '\n';
+            else if (*p == 'r') out[j++] = '\r';
+            else if (*p == 't') out[j++] = '\t';
+            else out[j++] = *p;
+            p++;
+        } else {
+            out[j++] = *p++;
+        }
+    }
+    out[j] = '\0';
+    return 1;
+}
+
+static int json_get_int(const char *src, const char *key, int *out) {
+    char pat[48];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    const char *p = strstr(src, pat);
+    if (!p) return 0;
+    p = strchr(p + strlen(pat), ':');
+    if (!p) return 0;
+    p++;
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p == 't' || *p == 'T') { *out = 1; return 1; }
+    if (*p == 'f' || *p == 'F') { *out = 0; return 1; }
+    if (*p == '-' || (*p >= '0' && *p <= '9')) {
+        *out = atoi(p);
+        return 1;
+    }
+    return 0;
+}
+
+static void json_escape(const char *src, char *dst, size_t cap) {
+    size_t j = 0;
+    for (size_t i = 0; src && src[i] && j + 2 < cap; i++) {
+        unsigned char c = (unsigned char)src[i];
+        if (c == '"' || c == '\\') { dst[j++] = '\\'; dst[j++] = (char)c; }
+        else if (c == '\n') { dst[j++] = '\\'; dst[j++] = 'n'; }
+        else if (c == '\r') { dst[j++] = '\\'; dst[j++] = 'r'; }
+        else if (c < 0x20) { dst[j++] = ' '; }
+        else { dst[j++] = (char)c; }
+    }
+    dst[j] = '\0';
+}
+static const char *map_config_key(const char *key) {
+    if (strcmp(key, "fm") == 0)             return "/mnt/udisk/fm_stations.txt";
+    if (strcmp(key, "todos") == 0)          return "/mnt/udisk/todos.txt";
+    if (strcmp(key, "alarms") == 0)         return "/mnt/udisk/alarm.conf";
+    if (strcmp(key, "smarthome") == 0)      return "/mnt/udisk/smarthome.conf";
+    if (strcmp(key, "fc_en") == 0)          return "/mnt/udisk/flashcards_en.txt";
+    if (strcmp(key, "fc_poem") == 0)        return "/mnt/udisk/flashcards_poem.txt";
+    if (strcmp(key, "k12_en") == 0)         return "/mnt/udisk/k12_english.txt";
+    if (strcmp(key, "k12_cl") == 0)         return "/mnt/udisk/k12_classical_full.txt";
+    if (strcmp(key, "storybooks") == 0)     return "/mnt/udisk/storybooks.txt";
+    if (strcmp(key, "elder_meds") == 0)     return "/mnt/udisk/elder_meds.txt";
+    if (strcmp(key, "elder_msgs") == 0)     return "/mnt/udisk/elder_messages.txt";
+    if (strcmp(key, "elder_contacts") == 0) return "/mnt/udisk/elder_contacts.txt";
+    if (strcmp(key, "elder_health") == 0)   return "/mnt/udisk/elder_health.txt";
+    if (strcmp(key, "studio") == 0)         return "/mnt/udisk/studio.conf";
+    return NULL;
+}
+
+static void reload_config_key(const char *key, AppState *st) {
+    if (strcmp(key, "fm") == 0) fm_reload();
+    else if (strcmp(key, "todos") == 0) todo_reload();
+    else if (strcmp(key, "alarms") == 0) clock_alarm_reload();
+    else if (strcmp(key, "smarthome") == 0) smarthome_reload();
+    else if (strcmp(key, "fc_en") == 0 || strcmp(key, "fc_poem") == 0) flashcard_reload();
+    else if (strcmp(key, "k12_en") == 0) english_study_reload();
+    else if (strcmp(key, "k12_cl") == 0) classical_study_reload();
+    else if (strcmp(key, "storybooks") == 0) storybook_reload();
+    else if (strcmp(key, "elder_meds") == 0 || strcmp(key, "elder_health") == 0) elder_med_reload();
+    else if (strcmp(key, "elder_msgs") == 0 || strcmp(key, "elder_contacts") == 0) elder_family_reload();
+    if (st) st->need_redraw = 1;
+}
+
+static void handle_status(int cfd, AppState *st) {
+    char fm_name[64] = "", fm_stat[128] = "";
+    char fm_name_e[128], fm_stat_e[256];
+    int fm_play = 0;
+    fm_get_status(fm_name, sizeof(fm_name), fm_stat, sizeof(fm_stat), &fm_play);
+    json_escape(fm_name, fm_name_e, sizeof(fm_name_e));
+    json_escape(fm_stat, fm_stat_e, sizeof(fm_stat_e));
+
+    unsigned long free_mb = 0, total_mb = 0;
+    struct statvfs sv;
+    if (statvfs("/mnt/udisk", &sv) == 0) {
+        free_mb = (unsigned long)((sv.f_bavail * (unsigned long long)sv.f_frsize) / (1024ULL * 1024ULL));
+        total_mb = (unsigned long)((sv.f_blocks * (unsigned long long)sv.f_frsize) / (1024ULL * 1024ULL));
+    }
+
+    char out[1024];
+    snprintf(out, sizeof(out),
+        "{\"ok\":true,\"ip\":\"%s\",\"battery_pct\":%d,\"charging\":%d,"
+        "\"brightness\":%d,\"volume\":%d,\"theme\":%d,\"rot\":%d,"
+        "\"elder_mode\":%d,\"autostart\":%d,\"sleep_min\":%d,\"is_sleeping\":%d,"
+        "\"fm_playing\":%d,\"fm_name\":\"%s\",\"fm_status\":\"%s\","
+        "\"unread_notifs\":%d,\"udisk_free_mb\":%lu,\"udisk_total_mb\":%lu}",
+        st->ip_addr, st->battery_pct, st->battery_charging,
+        st->brightness, settings_get_vol(), st->wallpaper_theme, st->rot,
+        st->elder_mode, settings_get_autostart(), st->sleep_timeout_min, st->is_sleeping,
+        fm_play, fm_name_e, fm_stat_e, notify_unread_count(), free_mb, total_mb);
+    send_json(cfd, 200, out);
+}
+
+static int handle_control(int cfd, const char *body, AppState *st) {
+    int v = 0, deferred = 0;
+    if (json_get_int(body, "brightness", &v)) app_set_brightness(st, v);
+    if (json_get_int(body, "volume", &v)) settings_set_vol(v);
+    if (json_get_int(body, "theme", &v) && v >= 0 && v <= 3) {
+        st->wallpaper_theme = v;
+        ui_theme_init(v);
+        gfx_build_wallpaper(v);
+        app_save_config(st);
+    }
+    if (json_get_int(body, "elder_mode", &v)) {
+        st->elder_mode = v ? 1 : 0;
+        st->elder_page = 0;
+        app_save_config(st);
+    }
+    if (json_get_int(body, "rot", &v) && (v == 1 || v == 3)) {
+        st->rot = v;
+        fb_set_rotation(v);
+        touch_set_rotation(v);
+        app_save_config(st);
+    }
+    if (json_get_int(body, "sleep_min", &v) && v >= 0 && v <= 60) {
+        st->sleep_timeout_min = v;
+        app_save_config(st);
+    }
+    if (json_get_int(body, "autostart", &v)) settings_set_autostart(v ? 1 : 0);
+
+    char act[32] = "";
+    if (json_get_str(body, "action", act, sizeof(act))) {
+        if (strcmp(act, "sleep") == 0) deferred = 1;
+        else if (strcmp(act, "wake") == 0) app_wake_from_sleep(st);
+        else if (strcmp(act, "reboot") == 0) deferred = 2;
+        else if (strcmp(act, "shutdown") == 0) deferred = 3;
+        else if (strcmp(act, "standby") == 0) deferred = 4;
+        else if (strcmp(act, "wakeup") == 0) {
+            app_wake_from_sleep(st);
+            fm_pause_if_playing();
+            zen_pause_if_playing();
+            voice_hud_trigger_wakeup(st->now_ms);
+        } else if (strcmp(act, "abort") == 0) {
+            voice_hud_trigger_abort();
+        } else if (strncmp(act, "fm_", 3) == 0) {
+            fm_remote_ctl(act + 3);
+        }
+    }
+    st->need_redraw = 1;
+    send_json(cfd, 200, "{\"ok\":true}");
+    return deferred;
+}
+static void handle_config_get(int cfd, const char *qs) {
+    char key[32] = "";
+    query_param(qs, "key", key, sizeof(key));
+    const char *path = map_config_key(key);
+    if (!path) { send_json(cfd, 400, "{\"ok\":false,\"error\":\"invalid key\"}"); return; }
+
+    FILE *f = fopen(path, "rb");
+    if (!f) { send_resp(cfd, 200, "text/plain; charset=utf-8", "", 0); return; }
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    if (sz < 0) sz = 0;
+    if (sz > MAX_CONF_BYTES) sz = MAX_CONF_BYTES;
+    fseek(f, 0, SEEK_SET);
+    char *buf = (char *)malloc((size_t)sz + 1);
+    if (!buf) { fclose(f); send_json(cfd, 500, "{\"ok\":false}"); return; }
+    size_t n = (sz > 0) ? fread(buf, 1, (size_t)sz, f) : 0;
+    fclose(f);
+    send_resp(cfd, 200, "text/plain; charset=utf-8", buf, n);
+    free(buf);
+}
+
+static void handle_config_post(int cfd, const char *qs, const char *body, size_t blen, AppState *st) {
+    char key[32] = "";
+    query_param(qs, "key", key, sizeof(key));
+    const char *path = map_config_key(key);
+    if (!path) { send_json(cfd, 400, "{\"ok\":false,\"error\":\"invalid key\"}"); return; }
+    if (blen > MAX_CONF_BYTES) { send_json(cfd, 400, "{\"ok\":false,\"error\":\"too large\"}"); return; }
+
+    char tmp[128];
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    FILE *f = fopen(tmp, "wb");
+    if (!f) { send_json(cfd, 500, "{\"ok\":false,\"error\":\"write failed\"}"); return; }
+    if (blen > 0) fwrite(body, 1, blen, f);
+    fclose(f);
+    rename(tmp, path);
+    sync();
+    reload_config_key(key, st);
+    send_json(cfd, 200, "{\"ok\":true}");
+}
+
+static int path_is_safe_user_dir(const char *p) {
+    if (!p || strstr(p, "..")) return 0;
+    return (strncmp(p, "/mnt/udisk", 10) == 0 || strncmp(p, "/mnt/card", 9) == 0);
+}
+
+static void handle_files_list(int cfd, const char *qs) {
+    char dir[192] = "/mnt/udisk";
+    if (!query_param(qs, "dir", dir, sizeof(dir)) || !dir[0]) snprintf(dir, sizeof(dir), "/mnt/udisk");
+    if (!path_is_safe_user_dir(dir)) { send_json(cfd, 400, "{\"ok\":false,\"error\":\"forbidden\"}"); return; }
+
+    DIR *d = opendir(dir);
+    if (!d) { send_json(cfd, 200, "{\"ok\":true,\"items\":[]}"); return; }
+
+    size_t cap = 16384, used = 0;
+    char *out = (char *)malloc(cap);
+    if (!out) { closedir(d); send_json(cfd, 500, "{\"ok\":false}"); return; }
+    char dir_e[256];
+    json_escape(dir, dir_e, sizeof(dir_e));
+    used += (size_t)snprintf(out + used, cap - used, "{\"ok\":true,\"dir\":\"%s\",\"items\":[", dir_e);
+
+    int first = 1;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL && used + 512 < cap) {
+        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+        char full[320];
+        snprintf(full, sizeof(full), "%s/%s", dir, ent->d_name);
+        struct stat st;
+        if (stat(full, &st) != 0) continue;
+        char ne[192], pe[384];
+        json_escape(ent->d_name, ne, sizeof(ne));
+        json_escape(full, pe, sizeof(pe));
+        used += (size_t)snprintf(out + used, cap - used,
+            "%s{\"name\":\"%s\",\"path\":\"%s\",\"is_dir\":%d,\"size\":%llu}",
+            first ? "" : ",", ne, pe, S_ISDIR(st.st_mode) ? 1 : 0, (unsigned long long)st.st_size);
+        first = 0;
+    }
+    closedir(d);
+    used += (size_t)snprintf(out + used, cap - used, "]}");
+    send_resp(cfd, 200, "application/json; charset=utf-8", out, used);
+    free(out);
+}
+static void handle_file_delete(int cfd, const char *body, AppState *st) {
+    char path[256] = "";
+    if (!json_get_str(body, "path", path, sizeof(path)) || !path_is_safe_user_dir(path)) {
+        send_json(cfd, 400, "{\"ok\":false,\"error\":\"invalid path\"}");
+        return;
+    }
+    if (unlink(path) != 0) {
+        send_json(cfd, 400, "{\"ok\":false,\"error\":\"delete failed\"}");
+        return;
+    }
+    sync();
+    ebook_reload(); photos_reload(); zen_reload();
+    if (st) st->need_redraw = 1;
+    send_json(cfd, 200, "{\"ok\":true}");
+}
+
+static void sanitize_fname(const char *in, char *out, size_t cap) {
+    const char *base = strrchr(in, '/');
+    if (base) in = base + 1;
+    size_t j = 0;
+    for (size_t i = 0; in[i] && j + 1 < cap; i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (c < 0x20 || strchr("\\/:*?\"<>|", c)) continue;
+        out[j++] = (char)c;
+    }
+    out[j] = '\0';
+    if (j == 0) snprintf(out, cap, "upload.bin");
+}
+
+static void handle_upload(int cfd, const char *qs, const char *initial, size_t init_len,
+                          size_t content_len, AppState *st) {
+    char kind[24] = "ebook", raw_name[128] = "upload.bin", fname[128] = "";
+    query_param(qs, "kind", kind, sizeof(kind));
+    query_param(qs, "name", raw_name, sizeof(raw_name));
+    sanitize_fname(raw_name, fname, sizeof(fname));
+
+    const char *dir = "/mnt/udisk/books";
+    if (strcmp(kind, "photo") == 0) dir = "/mnt/udisk/photos";
+    else if (strcmp(kind, "music") == 0) dir = "/mnt/udisk/music";
+    else if (strcmp(kind, "video") == 0) dir = "/mnt/udisk/videos";
+    else if (strcmp(kind, "storyimg") == 0) { mkdir("/mnt/udisk/storybooks", 0755); dir = "/mnt/udisk/storybooks/img"; }
+    if (content_len == 0 || content_len > MAX_UPLOAD_SIZE) {
+        send_json(cfd, 400, "{\"ok\":false,\"error\":\"invalid size\"}");
+        return;
+    }
+
+    mkdir(dir, 0755);
+    char dst[256], tmp[272];
+    snprintf(dst, sizeof(dst), "%s/%s", dir, fname);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", dst);
+    FILE *f = fopen(tmp, "wb");
+    if (!f) { send_json(cfd, 500, "{\"ok\":false,\"error\":\"open failed\"}"); return; }
+
+    size_t written = 0;
+    if (init_len > 0) {
+        size_t w = (init_len > content_len) ? content_len : init_len;
+        fwrite(initial, 1, w, f);
+        written += w;
+    }
+    struct timeval tv = {12, 0};
+    setsockopt(cfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    uint8_t buf[8192];
+    while (written < content_len) {
+        size_t want = content_len - written;
+        if (want > sizeof(buf)) want = sizeof(buf);
+        ssize_t n = recv(cfd, buf, want, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        fwrite(buf, 1, (size_t)n, f);
+        written += (size_t)n;
+    }
+    fclose(f);
+    if (written < content_len) {
+        unlink(tmp);
+        send_json(cfd, 400, "{\"ok\":false,\"error\":\"incomplete upload\"}");
+        return;
+    }
+    rename(tmp, dst);
+    sync();
+    if (strcmp(kind, "photo") == 0) photos_reload();
+    else if (strcmp(kind, "music") == 0) zen_reload();
+    else if (strcmp(kind, "video") == 0) video_reload();
+    else if (strcmp(kind, "storyimg") == 0) storybook_reload();
+    else ebook_reload();
+    if (st) st->need_redraw = 1;
+
+    char de[320], resp[384];
+    json_escape(dst, de, sizeof(de));
+    snprintf(resp, sizeof(resp), "{\"ok\":true,\"path\":\"%s\",\"size\":%zu}", de, written);
+    send_json(cfd, 200, resp);
+}
+static void handle_notify(int cfd, const char *body, AppState *st) {
+    char title[48] = "手机推送";
+    char msg[160] = "";
+    const char *b = body;
+    while (*b == ' ' || *b == '\r' || *b == '\n') b++;
+    if (*b == '{') {
+        json_get_str(b, "title", title, sizeof(title));
+        if (!json_get_str(b, "body", msg, sizeof(msg))) {
+            json_get_str(b, "msg", msg, sizeof(msg));
+        }
+    } else if (*b) {
+        snprintf(msg, sizeof(msg), "%s", b);
+    }
+    if (msg[0] || strcmp(title, "手机推送") != 0) {
+        notify_add_external(title, msg, st);
+    }
+    send_json(cfd, 200, "{\"ok\":true}");
+}
+
+static int serve_disk_file(int cfd, const char *path, const char *ctype) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    if (sz <= 0 || sz > 512 * 1024) { fclose(f); return 0; }
+    fseek(f, 0, SEEK_SET);
+    char *buf = (char *)malloc((size_t)sz);
+    if (!buf) { fclose(f); return 0; }
+    size_t n = fread(buf, 1, (size_t)sz, f);
+    fclose(f);
+    send_resp(cfd, 200, ctype, buf, n);
+    free(buf);
+    return 1;
+}
+
+static void serve_webapp(int cfd, const char *path) {
+    if (strcmp(path, "/manifest.json") == 0) {
+        const char *mf = "{\"name\":\"智伴助手\",\"short_name\":\"智伴\",\"start_url\":\"/\","
+                         "\"display\":\"standalone\",\"background_color\":\"#f7f5f0\","
+                         "\"theme_color\":\"#1c5d4c\"}";
+        send_resp(cfd, 200, "application/manifest+json; charset=utf-8", mf, strlen(mf));
+        return;
+    }
+    if (serve_disk_file(cfd, "/var/upgrade/webapp/index.html", "text/html; charset=utf-8")) return;
+    if (serve_disk_file(cfd, "/mnt/udisk/webapp/index.html", "text/html; charset=utf-8")) return;
+    const char *fb =
+        "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+        "<title>智伴助手</title><body style='font-family:sans-serif;padding:24px'>"
+        "<h2>智伴设备直连服务已就绪 (:9002)</h2>"
+        "<p>请部署 webapp/index.html 或使用手机「智伴助手 App」填入本机 IP 连接。</p>"
+        "<button onclick=\"fetch('/api/control',{method:'POST',body:JSON.stringify({action:'sleep'})})\">立即休眠</button> "
+        "<button onclick=\"fetch('/api/control',{method:'POST',body:JSON.stringify({action:'wake'})})\">唤醒屏幕</button>"
+        "</body>";
+    send_resp(cfd, 200, "text/html; charset=utf-8", fb, strlen(fb));
+}
+static int handle_client(int cfd, AppState *st) {
+    struct timeval tv = {2, 0};
+    setsockopt(cfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(cfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
+    char hdr[4096];
+    int hlen = 0;
+    char *body_start = NULL;
+    while (hlen < (int)sizeof(hdr) - 1) {
+        ssize_t n = recv(cfd, hdr + hlen, (size_t)(sizeof(hdr) - 1 - hlen), 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        hlen += (int)n;
+        hdr[hlen] = '\0';
+        body_start = strstr(hdr, "\r\n\r\n");
+        if (body_start) { body_start += 4; break; }
+    }
+    if (!body_start) return 0;
+
+    char method[12] = "", target[512] = "";
+    if (sscanf(hdr, "%11s %511s", method, target) != 2) return 0;
+    if (strcmp(method, "OPTIONS") == 0) { send_resp(cfd, 204, "text/plain", "", 0); return 0; }
+
+    char *qs = strchr(target, '?');
+    if (qs) *qs++ = '\0';
+
+    size_t content_len = 0;
+    const char *cl_p = hdr;
+    while (*cl_p && cl_p < body_start) {
+        if ((cl_p == hdr || cl_p[-1] == '\n') && strncasecmp(cl_p, "Content-Length:", 15) == 0) {
+            content_len = (size_t)strtoul(cl_p + 15, NULL, 10);
+            break;
+        }
+        cl_p++;
+    }
+    size_t init_len = (size_t)(hlen - (int)(body_start - hdr));
+
+    if (strcmp(method, "POST") == 0 && strcmp(target, "/api/upload") == 0) {
+        handle_upload(cfd, qs ? qs : "", body_start, init_len, content_len, st);
+        return 0;
+    }
+
+    char *body = NULL;
+    size_t blen = init_len;
+    if (content_len > 0 && content_len <= MAX_CONF_BYTES) {
+        body = (char *)malloc(content_len + 1);
+        if (!body) { send_json(cfd, 500, "{\"ok\":false}"); return 0; }
+        size_t copy = (init_len > content_len) ? content_len : init_len;
+        if (copy > 0) memcpy(body, body_start, copy);
+        blen = copy;
+        while (blen < content_len) {
+            ssize_t n = recv(cfd, body + blen, content_len - blen, 0);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            blen += (size_t)n;
+        }
+        body[blen] = '\0';
+    } else {
+        body = (char *)malloc(init_len + 1);
+        if (!body) return 0;
+        if (init_len > 0) memcpy(body, body_start, init_len);
+        body[init_len] = '\0';
+    }
+
+    int deferred = 0;
+    if (strcmp(method, "GET") == 0) {
+        if (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0 ||
+            strcmp(target, "/manifest.json") == 0) serve_webapp(cfd, target);
+        else if (strcmp(target, "/api/status") == 0) handle_status(cfd, st);
+        else if (strcmp(target, "/api/config") == 0) handle_config_get(cfd, qs ? qs : "");
+        else if (strcmp(target, "/api/files") == 0) handle_files_list(cfd, qs ? qs : "");
+        else send_json(cfd, 404, "{\"ok\":false,\"error\":\"not found\"}");
+    } else if (strcmp(method, "POST") == 0) {
+        if (strcmp(target, "/notify") == 0 || strcmp(target, "/api/notify") == 0) handle_notify(cfd, body, st);
+        else if (strcmp(target, "/api/control") == 0) deferred = handle_control(cfd, body, st);
+        else if (strcmp(target, "/api/config") == 0) handle_config_post(cfd, qs ? qs : "", body, blen, st);
+        else if (strcmp(target, "/api/files/delete") == 0) handle_file_delete(cfd, body, st);
+        else send_json(cfd, 404, "{\"ok\":false,\"error\":\"not found\"}");
+    } else {
+        send_json(cfd, 405, "{\"ok\":false}");
+    }
+    free(body);
+    return deferred;
+}
+
+void web_ctrl_init(void) {
+#ifdef ZB_PREVIEW
+    return;
+#endif
+    if (g_srv_fd >= 0) return;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return;
+    int yes = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    int fl = fcntl(fd, F_GETFL, 0);
+    fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(WEB_CTRL_PORT);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0 && listen(fd, 8) == 0) {
+        g_srv_fd = fd;
+        fprintf(stderr, "WebCtrl: listening on :%d\n", WEB_CTRL_PORT);
+    } else {
+        close(fd);
+    }
+}
+
+void web_ctrl_shutdown(void) {
+    if (g_srv_fd >= 0) { close(g_srv_fd); g_srv_fd = -1; }
+}
+
+void web_ctrl_tick(AppState *st) {
+    if (g_srv_fd < 0) return;
+    for (int i = 0; i < 4; i++) {
+        int cfd = accept(g_srv_fd, NULL, NULL);
+        if (cfd < 0) break;
+        int deferred = handle_client(cfd, st);
+        close(cfd);
+        if (deferred == 1) { app_enter_sleep(st); break; }
+        else if (deferred == 2) { app_system_reboot(st); break; }
+        else if (deferred == 3) { app_system_poweroff(st); break; }
+        else if (deferred == 4) { app_enter_standby(st); break; }
+    }
+}

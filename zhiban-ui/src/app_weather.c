@@ -1,0 +1,764 @@
+#include "apps.h"
+#include "net_http.h"
+
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+typedef struct {
+    const char *name;
+    double lat;
+    double lon;
+} CityPreset;
+
+#define CITY_COUNT 16
+static const CityPreset g_cities[CITY_COUNT] = {
+    {"自动定位", 0.0, 0.0},
+    {"西安", 34.2658, 108.9541},
+    {"北京", 39.9042, 116.4074},
+    {"上海", 31.2304, 121.4737},
+    {"广州", 23.1291, 113.2644},
+    {"深圳", 22.5431, 114.0579},
+    {"成都", 30.5728, 104.0668},
+    {"杭州", 30.2741, 120.1551},
+    {"武汉", 30.5928, 114.3055},
+    {"南京", 32.0603, 118.7969},
+    {"重庆", 29.5630, 106.5516},
+    {"天津", 39.3434, 117.3616},
+    {"长沙", 28.2282, 112.9388},
+    {"郑州", 34.7466, 113.6254},
+    {"沈阳", 41.8057, 123.4315},
+    {"乌鲁木齐", 43.8256, 87.6168}
+};
+
+#define WEATHER_CONF "/mnt/udisk/weather.conf"
+#define HOUR_SHOW 24
+#define DAY_SHOW 4
+
+static pthread_mutex_t g_wlock = PTHREAD_MUTEX_INITIALIZER;
+static int g_city_idx = 0;
+static volatile int g_fetching = 0;
+static int g_has_data = 0;
+static int g_dirty = 0;
+static int g_tab = 0; /* 0 实时 1 逐时 2 详情 */
+
+static char g_city_name[48] = "定位中...";
+static char g_cur_temp[16] = "--";
+static char g_feels_temp[16] = "--";
+static char g_humidity[16] = "--";
+static char g_wind[16] = "--";
+static char g_winddir[16] = "--";
+static char g_pressure[16] = "--";
+static char g_visibility[16] = "--";
+static char g_cloud[16] = "--";
+static char g_precip[16] = "--";
+static int  g_is_day = 1;
+static int  g_wcode = 0;
+static char g_day_date[DAY_SHOW][16];
+static int  g_day_code[DAY_SHOW] = {0};
+static char g_day_min[DAY_SHOW][12];
+static char g_day_max[DAY_SHOW][12];
+static char g_day_prob[DAY_SHOW][8];
+static char g_day_uv[DAY_SHOW][12];
+static char g_sunrise[DAY_SHOW][8];
+static char g_sunset[DAY_SHOW][8];
+static char g_err_msg[64] = "";
+
+static char g_aqi[16] = "--";
+static char g_pm25[16] = "--";
+static char g_pm10[16] = "--";
+static int  g_aqi_val = -1;
+
+static double g_hour_temp[HOUR_SHOW];
+static int    g_hour_prob[HOUR_SHOW];
+static int    g_hour_cnt = 0;
+static int    g_hour_start = 0;
+
+static const char *wind_dir_name(int deg) {
+    static const char *names[8] = {"北", "东北", "东", "东南", "南", "西南", "西", "西北"};
+    int idx = ((deg + 22) / 45) % 8;
+    if (idx < 0) idx = 0;
+    return names[idx];
+}
+
+static const char *aqi_level(int v) {
+    if (v < 0) return "未知";
+    if (v <= 50) return "优";
+    if (v <= 100) return "良";
+    if (v <= 150) return "轻度污染";
+    if (v <= 200) return "中度污染";
+    if (v <= 300) return "重度污染";
+    return "严重污染";
+}
+
+static const char *wmo_desc(int code) {
+    if (code == 0) return "晴朗";
+    if (code == 1) return "大部晴朗";
+    if (code == 2) return "多云";
+    if (code == 3) return "阴天";
+    if (code == 45 || code == 48) return "有雾";
+    if (code >= 51 && code <= 57) return "毛毛雨";
+    if (code >= 61 && code <= 67) return "小雨";
+    if (code >= 71 && code <= 77) return "降雪";
+    if (code >= 80 && code <= 82) return "阵雨";
+    if (code == 85 || code == 86) return "阵雪";
+    if (code >= 95) return "雷阵雨";
+    return "多云";
+}
+
+static const char *wmo_tip(int code, float temp, float prob) {
+    if (code >= 95) return "有雷雨，建议留在室内，关闭电器";
+    if (prob >= 60.0f || (code >= 51 && code <= 99)) return "降水概率高，出门请带伞";
+    if (temp <= 0.0f) return "气温冰点以下，注意防滑保暖";
+    if (temp <= 8.0f) return "气温较低，注意添衣保暖";
+    if (temp >= 32.0f) return "高温天气，多补水避免午后外出";
+    if (temp >= 26.0f) return "天气偏热，注意防晒补水";
+    return "气候舒适，适合户外活动";
+}
+
+static int json_find_str(const char *json, const char *key, char *out, size_t len) {
+    char pat[64];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    const char *p = strstr(json, pat);
+    if (!p) return -1;
+    p = strchr(p + strlen(pat), ':');
+    if (!p) return -1;
+    p = strchr(p, '"');
+    if (!p) return -1;
+    p++;
+    const char *e = strchr(p, '"');
+    if (!e) return -1;
+    size_t n = (size_t)(e - p);
+    if (n >= len) n = len - 1;
+    memcpy(out, p, n);
+    out[n] = '\0';
+    return 0;
+}
+
+static int json_find_num(const char *json, const char *key, double *out) {
+    char pat[64];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    const char *p = strstr(json, pat);
+    if (!p) return -1;
+    p = strchr(p + strlen(pat), ':');
+    if (!p) return -1;
+    p++;
+    while (*p == ' ' || *p == '\t') p++;
+    *out = atof(p);
+    return 0;
+}
+
+static int parse_array_nums(const char *arr_start, double *vals, int n) {
+    const char *p = strchr(arr_start, '[');
+    if (!p) return 0;
+    p++;
+    int got = 0;
+    for (int i = 0; i < n && *p; i++) {
+        while (*p == ' ' || *p == ',' || *p == '\n') p++;
+        if (*p == ']' || *p == '\0') break;
+        vals[i] = atof(p);
+        got++;
+        while (*p && *p != ',' && *p != ']') p++;
+    }
+    return got;
+}
+
+static int parse_array_strs(const char *arr_start, char *out, int out_stride, int n) {
+    /* 必须先跳过 key 本身（key 也是带引号的），从数组的 '[' 开始取值 */
+    const char *p = strchr(arr_start, '[');
+    if (!p) return 0;
+    int got = 0;
+    for (int i = 0; i < n; i++) {
+        p = strchr(p, '"');
+        if (!p) break;
+        p++;
+        const char *e = strchr(p, '"');
+        if (!e) break;
+        size_t len = (size_t)(e - p);
+        if (len >= (size_t)out_stride - 1) len = (size_t)out_stride - 1;
+        memcpy(out + (size_t)i * out_stride, p, len);
+        out[(size_t)i * out_stride + len] = '\0';
+        got++;
+        p = e + 1;
+    }
+    return got;
+}
+
+static void weather_load_city(void) {
+    FILE *f = fopen(WEATHER_CONF, "r");
+    if (!f) return;
+    int idx = 0;
+    if (fscanf(f, "%d", &idx) == 1 && idx >= 0 && idx < CITY_COUNT) g_city_idx = idx;
+    fclose(f);
+}
+
+static void weather_save_city(void) {
+    FILE *f = fopen(WEATHER_CONF, "w");
+    if (!f) return;
+    fprintf(f, "%d\n", g_city_idx);
+    fclose(f);
+}
+
+static void *weather_fetch_thread(void *arg) {
+    int cidx = (int)(intptr_t)arg;
+    char *buf = (char *)malloc(24576);
+    char *aqi_buf = (char *)malloc(4096);
+    if (!buf) { g_fetching = 0; free(aqi_buf); return NULL; }
+
+    double lat = g_cities[cidx].lat;
+    double lon = g_cities[cidx].lon;
+    char city[48];
+    snprintf(city, sizeof(city), "%s", g_cities[cidx].name);
+
+    if (cidx == 0) {
+        int st0 = http_get("http://ip-api.com/json/?lang=zh-CN", buf, 24576);
+        if (st0 == 200) {
+            char ctmp[48] = "";
+            if (json_find_str(buf, "city", ctmp, sizeof(ctmp)) == 0 && ctmp[0]) {
+                snprintf(city, sizeof(city), "%s", ctmp);
+            } else {
+                snprintf(city, sizeof(city), "本地");
+            }
+            json_find_num(buf, "lat", &lat);
+            json_find_num(buf, "lon", &lon);
+        }
+        if (lat == 0.0 && lon == 0.0) {
+            lat = 34.2658; lon = 108.9541;
+            snprintf(city, sizeof(city), "西安");
+        }
+    }
+
+    char url[640];
+    snprintf(url, sizeof(url),
+        "http://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+        "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,"
+        "wind_speed_10m,wind_direction_10m,pressure_msl,cloud_cover,precipitation,visibility"
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,"
+        "precipitation_probability_max"
+        "&hourly=temperature_2m,precipitation_probability"
+        "&timezone=auto&forecast_days=4",
+        lat, lon);
+
+    int st = http_get(url, buf, 24576);
+    if (st == 200) {
+        const char *cur = strstr(buf, "\"current\"");
+        const char *daily = strstr(buf, "\"daily\"");
+        double t2m = 0, hum = 0, app = 0, wc = 0, ws = 0, wd = 0, pres = 0, cloud = 0, prec = 0, vis = 0, isday = 1;
+        char cur_time[32] = "";
+        if (cur) {
+            const char *cur_obj = strchr(cur, '{');
+            if (cur_obj) {
+                json_find_num(cur_obj, "temperature_2m", &t2m);
+                json_find_num(cur_obj, "relative_humidity_2m", &hum);
+                json_find_num(cur_obj, "apparent_temperature", &app);
+                json_find_num(cur_obj, "is_day", &isday);
+                json_find_num(cur_obj, "weather_code", &wc);
+                json_find_num(cur_obj, "wind_speed_10m", &ws);
+                json_find_num(cur_obj, "wind_direction_10m", &wd);
+                json_find_num(cur_obj, "pressure_msl", &pres);
+                json_find_num(cur_obj, "cloud_cover", &cloud);
+                json_find_num(cur_obj, "precipitation", &prec);
+                json_find_num(cur_obj, "visibility", &vis);
+                json_find_str(cur_obj, "time", cur_time, sizeof(cur_time));
+            }
+        }
+
+        char dates[DAY_SHOW][16];
+        double dcodes[DAY_SHOW] = {0}, dmax[DAY_SHOW] = {0}, dmin[DAY_SHOW] = {0};
+        double duv[DAY_SHOW] = {0}, dprob[DAY_SHOW] = {0};
+        char sunr[DAY_SHOW][24], suns[DAY_SHOW][24];
+        memset(dates, 0, sizeof(dates));
+        memset(sunr, 0, sizeof(sunr));
+        memset(suns, 0, sizeof(suns));
+        if (daily) {
+            const char *p;
+            if ((p = strstr(daily, "\"time\""))) parse_array_strs(p, &dates[0][0], 16, DAY_SHOW);
+            if ((p = strstr(daily, "\"weather_code\""))) parse_array_nums(p, dcodes, DAY_SHOW);
+            if ((p = strstr(daily, "\"temperature_2m_max\""))) parse_array_nums(p, dmax, DAY_SHOW);
+            if ((p = strstr(daily, "\"temperature_2m_min\""))) parse_array_nums(p, dmin, DAY_SHOW);
+            if ((p = strstr(daily, "\"sunrise\""))) parse_array_strs(p, &sunr[0][0], 24, DAY_SHOW);
+            if ((p = strstr(daily, "\"sunset\""))) parse_array_strs(p, &suns[0][0], 24, DAY_SHOW);
+            if ((p = strstr(daily, "\"uv_index_max\""))) parse_array_nums(p, duv, DAY_SHOW);
+            if ((p = strstr(daily, "\"precipitation_probability_max\""))) parse_array_nums(p, dprob, DAY_SHOW);
+        }
+
+        double htemps[96];
+        double hprobs[96];
+        int hcnt = 0;
+        const char *hourly = strstr(buf, "\"hourly\"");
+        if (hourly) {
+            const char *p;
+            if ((p = strstr(hourly, "\"temperature_2m\""))) {
+                int n1 = parse_array_nums(p, htemps, 96);
+                if (n1 > 0) hcnt = n1;
+            }
+            if ((p = strstr(hourly, "\"precipitation_probability\""))) {
+                int n2 = parse_array_nums(p, hprobs, 96);
+                if (n2 < hcnt) hcnt = n2;
+            }
+        }
+
+        int hour0 = 0;
+        if (cur_time[0] && strlen(cur_time) >= 13) hour0 = atoi(cur_time + 11);
+
+        /* Air quality, best effort */
+        char aqi_s[16] = "--", pm25_s[16] = "--", pm10_s[16] = "--";
+        int aqi_v = -1;
+        if (aqi_buf) {
+            char aurl[384];
+            snprintf(aurl, sizeof(aurl),
+                "http://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f"
+                "&current=us_aqi,pm2_5,pm10&timezone=auto",
+                lat, lon);
+            int ast = http_get(aurl, aqi_buf, 4096);
+            if (ast == 200) {
+                double aq = -1, p25 = -1, p10 = -1;
+                if (json_find_num(aqi_buf, "us_aqi", &aq) == 0 && aq >= 0) {
+                    aqi_v = (int)(aq + 0.5);
+                    snprintf(aqi_s, sizeof(aqi_s), "%d", aqi_v);
+                }
+                if (json_find_num(aqi_buf, "pm2_5", &p25) == 0 && p25 >= 0) {
+                    snprintf(pm25_s, sizeof(pm25_s), "%.0f", p25);
+                }
+                if (json_find_num(aqi_buf, "pm10", &p10) == 0 && p10 >= 0) {
+                    snprintf(pm10_s, sizeof(pm10_s), "%.0f", p10);
+                }
+            }
+        }
+
+        pthread_mutex_lock(&g_wlock);
+        snprintf(g_city_name, sizeof(g_city_name), "%s", city);
+        snprintf(g_cur_temp, sizeof(g_cur_temp), "%.0f°C", t2m);
+        snprintf(g_feels_temp, sizeof(g_feels_temp), "%.0f°C", app);
+        snprintf(g_humidity, sizeof(g_humidity), "%.0f%%", hum);
+        snprintf(g_wind, sizeof(g_wind), "%.0f km/h", ws);
+        snprintf(g_winddir, sizeof(g_winddir), "%s风", wind_dir_name((int)wd));
+        snprintf(g_pressure, sizeof(g_pressure), "%.0f hPa", pres);
+        snprintf(g_visibility, sizeof(g_visibility), "%.1f km", vis / 1000.0);
+        snprintf(g_cloud, sizeof(g_cloud), "%.0f%%", cloud);
+        snprintf(g_precip, sizeof(g_precip), "%.1f mm", prec);
+        g_is_day = (int)isday;
+        g_wcode = (int)wc;
+        for (int i = 0; i < DAY_SHOW; i++) {
+            snprintf(g_day_date[i], 16, "%s", dates[i][5] ? dates[i] + 5 : dates[i]);
+            g_day_code[i] = (int)dcodes[i];
+            snprintf(g_day_min[i], 12, "%.0f°", dmin[i]);
+            snprintf(g_day_max[i], 12, "%.0f°", dmax[i]);
+            snprintf(g_day_prob[i], 8, "%.0f%%", dprob[i]);
+            snprintf(g_day_uv[i], 12, "%.1f", duv[i]);
+            snprintf(g_sunrise[i], 8, "%s", strlen(sunr[i]) > 13 ? sunr[i] + 11 : "--:--");
+            snprintf(g_sunset[i], 8, "%s", strlen(suns[i]) > 13 ? suns[i] + 11 : "--:--");
+        }
+        snprintf(g_aqi, sizeof(g_aqi), "%s", aqi_s);
+        snprintf(g_pm25, sizeof(g_pm25), "%s", pm25_s);
+        snprintf(g_pm10, sizeof(g_pm10), "%s", pm10_s);
+        g_aqi_val = aqi_v;
+        g_hour_cnt = 0;
+        g_hour_start = hour0;
+        for (int i = 0; i < HOUR_SHOW; i++) {
+            int src = hour0 + i;
+            if (src >= hcnt) break;
+            g_hour_temp[i] = htemps[src];
+            g_hour_prob[i] = (int)(hprobs[src] + 0.5);
+            g_hour_cnt++;
+        }
+        g_has_data = 1;
+        g_err_msg[0] = '\0';
+        g_dirty = 1;
+        pthread_mutex_unlock(&g_wlock);
+    } else {
+        pthread_mutex_lock(&g_wlock);
+        snprintf(g_err_msg, sizeof(g_err_msg), "网络请求失败 (code=%d)", st);
+        g_dirty = 1;
+        pthread_mutex_unlock(&g_wlock);
+    }
+
+    free(buf);
+    free(aqi_buf);
+    g_fetching = 0;
+    return NULL;
+}
+
+static void start_fetch(void) {
+    if (g_fetching) return;
+    g_fetching = 1;
+    pthread_t th;
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&th, &attr, weather_fetch_thread, (void *)(intptr_t)g_city_idx) != 0) {
+        g_fetching = 0;
+    }
+    pthread_attr_destroy(&attr);
+}
+
+static void weather_cycle_city(int delta) {
+    g_city_idx = (g_city_idx + delta + CITY_COUNT) % CITY_COUNT;
+    weather_save_city();
+    start_fetch();
+}
+
+void weather_init(void) {
+    weather_load_city();
+    start_fetch();
+}
+
+void weather_shutdown(void) {}
+
+void weather_get_brief(char *out, size_t len) {
+    pthread_mutex_lock(&g_wlock);
+    if (g_has_data) {
+        snprintf(out, len, "%s %s %s", g_city_name, wmo_desc(g_wcode), g_cur_temp);
+    } else {
+        out[0] = '\0';
+    }
+    pthread_mutex_unlock(&g_wlock);
+}
+
+static void get_weather_rects(Rect *b_prev, Rect *b_city, Rect *b_next, Rect *rf, Rect tabs[3]) {
+    int w = gfx_width();
+    int y = TOPBAR_H + 10;
+    *b_prev = (Rect){26, y, 40, 44};
+    *b_city = (Rect){74, y, 150, 44};
+    *b_next = (Rect){228, y, 40, 44};
+    *rf     = (Rect){w - 26 - 90, y, 90, 44};
+    int ty = y;
+    int tx = 300;
+    for (int i = 0; i < 3; i++) tabs[i] = (Rect){tx + i * 100, ty, 100, 44};
+}
+
+void weather_handle_event(AppState *st, const TouchEvent *ev) {
+    if (ev->type == TOUCH_SWIPE_LEFT) {
+        weather_cycle_city(1);
+        st->need_redraw = 1;
+        return;
+    }
+    if (ev->type == TOUCH_SWIPE_RIGHT) {
+        weather_cycle_city(-1);
+        st->need_redraw = 1;
+        return;
+    }
+    if (ev->type != TOUCH_TAP) return;
+    if (app_handle_topbar_tap(st, ev->x, ev->y, 1)) return;
+
+    Rect b_prev, b_city, b_next, rf, tabs[3];
+    get_weather_rects(&b_prev, &b_city, &b_next, &rf, tabs);
+
+    if (rect_contains(b_prev, ev->x, ev->y)) {
+        weather_cycle_city(-1);
+        st->need_redraw = 1;
+    } else if (rect_contains(b_next, ev->x, ev->y) || rect_contains(b_city, ev->x, ev->y)) {
+        weather_cycle_city(1);
+        st->need_redraw = 1;
+    } else if (rect_contains(rf, ev->x, ev->y)) {
+        start_fetch();
+        st->need_redraw = 1;
+    } else {
+        for (int i = 0; i < 3; i++) {
+            if (rect_contains(tabs[i], ev->x, ev->y)) {
+                g_tab = i;
+                st->need_redraw = 1;
+                break;
+            }
+        }
+    }
+}
+
+void weather_tick(AppState *st) {
+    if (g_dirty) {
+        g_dirty = 0;
+        st->need_redraw = 1;
+    }
+}
+
+static void draw_weather_icon(int cx, int cy, int code, int is_day) {
+    uint16_t ink = UI->ink;
+    if (code == 0) {
+        gfx_stroke_circle(cx, cy, 14, 2, ink);
+        static const int dir[8][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+        for (int i = 0; i < 8; i++) {
+            int ddx = dir[i][0], ddy = dir[i][1];
+            gfx_draw_line(cx + ddx * 19, cy + ddy * 19, cx + ddx * 27, cy + ddy * 27, 2, ink);
+        }
+    } else if (code >= 51) {
+        gfx_stroke_circle(cx - 10, cy - 4, 10, 2, ink);
+        gfx_stroke_circle(cx + 10, cy - 6, 12, 2, ink);
+        gfx_stroke_circle(cx, cy + 4, 11, 2, ink);
+        gfx_draw_line(cx - 18, cy + 6, cx + 20, cy + 6, 2, ink);
+        for (int i = -10; i <= 14; i += 8) {
+            gfx_draw_line(cx + i, cy + 14, cx + i - 4, cy + 24, 2, UI->accent);
+        }
+    } else {
+        gfx_stroke_circle(cx - 12, cy - 12, 9, 2, ink);
+        gfx_stroke_circle(cx - 2, cy - 2, 11, 2, ink);
+        gfx_stroke_circle(cx + 12, cy - 4, 12, 2, ink);
+        gfx_draw_line(cx - 14, cy + 6, cx + 22, cy + 6, 2, ink);
+    }
+    (void)is_day;
+}
+
+static void render_tab_current(AppState *st, int y, int w, int h) {
+    char city[48], temp[16], feels[16], hum[16], wind[16], winddir[16], pressure[16];
+    int code = 0, has = 0, is_day = 1;
+    char err[64];
+    char vis[16], cloud[16], precip[16];
+    char ddate[DAY_SHOW][16], dmin[DAY_SHOW][12], dmax[DAY_SHOW][12], dprob[DAY_SHOW][8];
+    int dcode[DAY_SHOW];
+
+    pthread_mutex_lock(&g_wlock);
+    snprintf(city, sizeof(city), "%s", g_city_name);
+    snprintf(temp, sizeof(temp), "%s", g_cur_temp);
+    snprintf(feels, sizeof(feels), "%s", g_feels_temp);
+    snprintf(hum, sizeof(hum), "%s", g_humidity);
+    snprintf(wind, sizeof(wind), "%s", g_wind);
+    snprintf(winddir, sizeof(winddir), "%s", g_winddir);
+    snprintf(pressure, sizeof(pressure), "%s", g_pressure);
+    snprintf(vis, sizeof(vis), "%s", g_visibility);
+    snprintf(cloud, sizeof(cloud), "%s", g_cloud);
+    snprintf(precip, sizeof(precip), "%s", g_precip);
+    snprintf(err, sizeof(err), "%s", g_err_msg);
+    code = g_wcode;
+    has = g_has_data;
+    is_day = g_is_day;
+    for (int i = 0; i < DAY_SHOW; i++) {
+        snprintf(ddate[i], 16, "%s", g_day_date[i]);
+        snprintf(dmin[i], 12, "%s", g_day_min[i]);
+        snprintf(dmax[i], 12, "%s", g_day_max[i]);
+        snprintf(dprob[i], 8, "%s", g_day_prob[i]);
+        dcode[i] = g_day_code[i];
+    }
+    pthread_mutex_unlock(&g_wlock);
+
+    /* 主信息不做卡片：以天气图标 + 巨号温度作为版面主角 */
+    int icon_cx = 26 + 46, icon_cy = y + 62;
+    draw_weather_icon(icon_cx, icon_cy, code, is_day);
+
+    gfx_draw_text(26 + 108, y + 2, city, 17, UI->muted);
+    gfx_draw_text_bold(26 + 108, y + 22, temp, 62, UI->ink);
+    gfx_draw_text(26 + 290, y + 30, wmo_desc(code), 24, UI->ink);
+    gfx_draw_text(26 + 290, y + 68,
+                  err[0] ? err : (has ? wmo_tip(code, (float)atof(temp), (float)atof(dprob[0])) : "正在获取天气数据"),
+                  15, err[0] ? UI->danger : UI->muted);
+
+    int my = y + 122;
+    ui_hairline(26, my, w - 52);
+    int mcol = (w - 52) / 4;
+    const char *mlabel[4] = {"体感", "湿度", "风", "气压"};
+    char mvalue[4][32];
+    snprintf(mvalue[0], sizeof(mvalue[0]), "%s", feels);
+    snprintf(mvalue[1], sizeof(mvalue[1]), "%s", hum);
+    snprintf(mvalue[2], sizeof(mvalue[2]), "%s %s", winddir, wind);
+    snprintf(mvalue[3], sizeof(mvalue[3]), "%s", pressure);
+    for (int i = 0; i < 4; i++) {
+        gfx_draw_text(26 + i * mcol, my + 12, mlabel[i], UI_T_LABEL, UI->muted);
+        gfx_draw_text(26 + i * mcol, my + 30, mvalue[i], 17, UI->ink);
+    }
+
+    int fy = my + 64;
+    int fh = h - fy - 14;
+    int gap = 12;
+    int fw = (w - 52 - gap * (DAY_SHOW - 1)) / DAY_SHOW;
+    const char *labels[DAY_SHOW] = {"今天", "明天", "后天", "第四天"};
+    for (int i = 0; i < DAY_SHOW; i++) {
+        Rect fc = {26 + i * (fw + gap), fy, fw, fh};
+        ui_card(fc, 0);
+        char hd[40];
+        snprintf(hd, sizeof(hd), "%s", labels[i]);
+        gfx_draw_text(fc.x + 14, fc.y + 12, hd, 15, UI->muted);
+        gfx_draw_text(fc.x + 14, fc.y + 34, wmo_desc(dcode[i]), 19, UI->ink);
+        char rng[32];
+        snprintf(rng, sizeof(rng), "%s / %s", dmin[i][0] ? dmin[i] : "--", dmax[i][0] ? dmax[i] : "--");
+        gfx_draw_text(fc.x + 14, fc.y + 62, rng, 17, UI->ink_soft);
+        char pb[24];
+        snprintf(pb, sizeof(pb), "降水 %s", dprob[i][0] ? dprob[i] : "--");
+        gfx_draw_text(fc.x + 14, fc.y + 86, pb, 13, UI->accent);
+    }
+}
+
+static void render_tab_hourly(AppState *st, int y, int w, int h) {
+    double temps[HOUR_SHOW];
+    int probs[HOUR_SHOW];
+    int cnt = 0, start_h = 0;
+
+    pthread_mutex_lock(&g_wlock);
+    cnt = g_hour_cnt;
+    start_h = g_hour_start;
+    for (int i = 0; i < HOUR_SHOW; i++) {
+        temps[i] = g_hour_temp[i];
+        probs[i] = g_hour_prob[i];
+    }
+    pthread_mutex_unlock(&g_wlock);
+
+    Rect box = {26, y, w - 52, 182};
+    ui_card(box, 0);
+    gfx_draw_text(box.x + 16, box.y + 12, "未来 24 小时气温（℃）", 15, UI->muted);
+
+    if (cnt < 2) {
+        gfx_draw_text(box.x + 16, box.y + 66, "暂无逐时数据，点击「刷新」重试", 20, COL_MUTED);
+    } else {
+        double mn = temps[0], mx = temps[0];
+        for (int i = 1; i < cnt; i++) {
+            if (temps[i] < mn) mn = temps[i];
+            if (temps[i] > mx) mx = temps[i];
+        }
+        if (mx - mn < 4.0) { mn -= 2.0; mx += 2.0; }
+
+        int px0 = box.x + 34, px1 = box.x + box.w - 20;
+        int py0 = box.y + 42, py1 = box.y + box.h - 40;
+        gfx_draw_line(px0, py1, px1, py1, 1, UI->hairline);
+
+        int step = (px1 - px0) / (cnt - 1);
+        if (step < 1) step = 1;
+        int prev_x = 0, prev_y = 0;
+        for (int i = 0; i < cnt; i++) {
+            double ratio = (temps[i] - mn) / (mx - mn);
+            int x = px0 + i * step;
+            int yr = py1 - (int)(ratio * (py1 - py0));
+            if (i > 0) {
+                gfx_draw_line(prev_x, prev_y, x, yr, 2, UI->accent);
+            }
+            gfx_fill_circle(x, yr, 3, UI->accent);
+            prev_x = x;
+            prev_y = yr;
+        }
+        for (int i = 0; i < cnt; i += 4) {
+            int x = px0 + i * step;
+            int hr = (start_h + i) % 24;
+            char lbl[8];
+            snprintf(lbl, sizeof(lbl), "%02d:00", hr);
+            gfx_draw_text(x - 18, py1 + 8, lbl, 13, UI->muted);
+            char tv[8];
+            snprintf(tv, sizeof(tv), "%.0f", temps[i]);
+            int ratio_y = py1 - (int)(((temps[i] - mn) / (mx - mn)) * (py1 - py0));
+            gfx_draw_text(x - 8, ratio_y - 22, tv, 14, UI->ink);
+        }
+    }
+
+    Rect pbox = {26, y + 192, w - 52, h - y - 192 - 14};
+    if (pbox.h < 40) pbox.h = 40;
+    ui_card(pbox, 0);
+    gfx_draw_text(pbox.x + 16, pbox.y + 10, "降水概率（%）", 15, UI->muted);
+    if (cnt >= 2) {
+        int peak = 0;
+        for (int i = 0; i < cnt; i++) if (probs[i] > peak) peak = probs[i];
+        char pk[32];
+        snprintf(pk, sizeof(pk), "峰值 %d%%", peak);
+        gfx_draw_text_centered((Rect){pbox.x + pbox.w - 120, pbox.y + 8, 104, 22}, pk, 16,
+                               peak >= 60 ? COL_BLUE : COL_MUTED);
+
+        int scale = peak > 0 ? peak : 1;
+        if (scale < 10) scale = 10;
+        int bx0 = pbox.x + 16;
+        int bar_w = (pbox.w - 32) / HOUR_SHOW;
+        if (bar_w < 4) bar_w = 4;
+        int base = pbox.y + pbox.h - 8;
+        int max_h = pbox.h - 44;
+        for (int i = 0; i < cnt; i++) {
+            int bh = (probs[i] * max_h) / scale;
+            if (bh < 3) bh = 3;
+            uint16_t c = probs[i] >= 60 ? UI->accent : UI->ink_soft;
+            gfx_fill_round_rect(bx0 + i * bar_w, base - bh, bar_w - 2, bh, 2, c);
+        }
+    }
+}
+
+static void draw_detail_cell(Rect r, const char *label, const char *value, const char *sub, uint16_t vcol) {
+    gfx_draw_text(r.x, r.y + 6, label, UI_T_LABEL, UI->muted);
+    gfx_draw_text(r.x, r.y + 26, value, 24, vcol);
+    if (sub && sub[0]) gfx_draw_text(r.x + r.w - 96, r.y + 32, sub, 13, UI->muted);
+}
+
+static void render_tab_detail(AppState *st, int y, int w, int h) {
+    char feels[16], hum[16], wind[16], winddir[16], pres[16], vis[16];
+    char uvi[16], sunrise[8], sunset[8], aqi[16], pm25[16], pm10[16];
+    char city[48], temp[16];
+    int aqi_v = -1;
+
+    pthread_mutex_lock(&g_wlock);
+    snprintf(feels, sizeof(feels), "%s", g_feels_temp);
+    snprintf(hum, sizeof(hum), "%s", g_humidity);
+    snprintf(wind, sizeof(wind), "%s", g_wind);
+    snprintf(winddir, sizeof(winddir), "%s", g_winddir);
+    snprintf(pres, sizeof(pres), "%s", g_pressure);
+    snprintf(vis, sizeof(vis), "%s", g_visibility);
+    snprintf(uvi, sizeof(uvi), "%s", g_day_uv[0]);
+    snprintf(sunrise, sizeof(sunrise), "%s", g_sunrise[0]);
+    snprintf(sunset, sizeof(sunset), "%s", g_sunset[0]);
+    snprintf(aqi, sizeof(aqi), "%s", g_aqi);
+    snprintf(pm25, sizeof(pm25), "%s", g_pm25);
+    snprintf(pm10, sizeof(pm10), "%s", g_pm10);
+    snprintf(city, sizeof(city), "%s", g_city_name);
+    snprintf(temp, sizeof(temp), "%s", g_cur_temp);
+    aqi_v = g_aqi_val;
+    pthread_mutex_unlock(&g_wlock);
+
+    int gap = 24;
+    int cw = (w - 52 - gap) / 2;
+    int ch = 72;
+    int col0 = 26, col1 = 26 + cw + gap;
+    int r0 = y, r1 = y + ch + gap, r2 = y + (ch + gap) * 2;
+
+    char sub[32];
+    draw_detail_cell((Rect){col0, r0, cw, ch}, "体感温度", feels, city, COL_CYAN);
+    snprintf(sub, sizeof(sub), "当前 %s", temp);
+    draw_detail_cell((Rect){col1, r0, cw, ch}, "相对湿度", hum, sub, COL_CYAN);
+    draw_detail_cell((Rect){col0, r1, cw, ch}, "风向风力", winddir, wind, COL_TEXT);
+    draw_detail_cell((Rect){col1, r1, cw, ch}, "气压", pres, "海平面", COL_TEXT);
+    draw_detail_cell((Rect){col0, r2, cw, ch}, "能见度", vis, "", COL_TEXT);
+
+    uint16_t acol = COL_EMERALD;
+    if (aqi_v > 50) acol = COL_AMBER;
+    if (aqi_v > 100) acol = COL_ROSE;
+    if (aqi_v > 150) acol = COL_PURPLE;
+    snprintf(sub, sizeof(sub), "PM2.5 %s / PM10 %s", pm25, pm10);
+    draw_detail_cell((Rect){col1, r2, cw, ch}, "空气质量", aqi, sub, acol);
+
+    int r3 = r2 + ch + 10;
+    char info[160];
+    snprintf(info, sizeof(info), "日出 %s   日落 %s   紫外线 %s   %s", sunrise, sunset, uvi, aqi_level(aqi_v));
+    ui_hairline(26, r2 + ch + 10, w - 52);
+    gfx_draw_text(26, r3 + 6, info, 15, UI->ink_soft);
+
+    char tip[160];
+    snprintf(tip, sizeof(tip), "%s", wmo_tip(g_wcode, (float)atof(temp), 0));
+    gfx_draw_text(26, r3 + 30, tip, 14, UI->muted);
+}
+
+void weather_render(AppState *st) {
+    gfx_clear_wallpaper(st->wallpaper_theme);
+    app_draw_topbar(st, "天气", 1);
+
+    int w = gfx_width(), h = gfx_height();
+    Rect b_prev, b_city, b_next, rf, tabs[3];
+    get_weather_rects(&b_prev, &b_city, &b_next, &rf, tabs);
+
+    /* 城市：< 城市名 > 是一条纯文字控件，刷新留在右侧 */
+    int cx = b_prev.x + 18, cy = b_prev.y + 22;
+    gfx_fill_circle(cx, cy, 17, UI->surface);
+    gfx_stroke_circle(cx, cy, 17, 1, UI->hairline);
+    gfx_draw_line(cx + 3, cy - 5, cx - 2, cy, 1, UI->ink_soft);
+    gfx_draw_line(cx - 2, cy, cx + 3, cy + 5, 1, UI->ink_soft);
+
+    char clbl[64];
+    snprintf(clbl, sizeof(clbl), "%s", g_cities[g_city_idx].name);
+    gfx_draw_text_bold(b_city.x, b_city.y + 10, clbl, 19, UI->ink);
+
+    int nx = b_next.x + 6, ny = b_next.y + 22;
+    gfx_fill_circle(nx, ny, 17, UI->surface);
+    gfx_stroke_circle(nx, ny, 17, 1, UI->hairline);
+    gfx_draw_line(nx - 3, ny - 5, nx + 2, ny, 1, UI->ink_soft);
+    gfx_draw_line(nx + 2, ny, nx - 3, ny + 5, 1, UI->ink_soft);
+
+    ui_btn(rf, g_fetching ? "更新中" : "刷新", UI_BTN_GHOST, 0, 16);
+
+    const char *tab_labels[3] = {"实时", "逐时", "详情"};
+    Rect seg = {tabs[0].x, tabs[0].y, 300, 44};
+    ui_segmented(seg, tab_labels, 3, g_tab, 16);
+
+    int ty = seg.y + seg.h + 18;
+    if (g_tab == 0) render_tab_current(st, ty, w, h);
+    else if (g_tab == 1) render_tab_hourly(st, ty, w, h);
+    else render_tab_detail(st, ty, w, h);
+}

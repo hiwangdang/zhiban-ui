@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ZhibanOS Studio · 智伴 1X 内容与 AI 后台</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #131c31;
+    --card: #1a2540;
+    --border: #2a395c;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: var(--bg); color: var(--text); display: flex; min-height: 100vh;
+  }
+  .sidebar {
+    width: 240px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 22px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .logo {
+    font-size: 20px; font-weight: 700; padding: 8px 12px 18px;
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .nav-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-radius: 10px; padding: 12px 14px; text-align: left; font-size: 15px;
+    cursor: pointer; transition: .15s;
+  }
+  .nav-btn:hover { background: rgba(59,130,246,.12); color: var(--text); }
+  .nav-btn.active { background: rgba(59,130,246,.22); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .main { flex: 1; padding: 26px 32px; overflow-y: auto; max-width: 1180px; }
+  h2 { margin: 0 0 18px; font-size: 22px; }
+  h3 { margin: 0 0 12px; font-size: 17px; color: var(--cyan); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .stat-val { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--cyan); }
+  .stat-lbl { font-size: 13px; color: var(--muted); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  input, select, textarea {
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; font-size: 14px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+  textarea { width: 100%; min-height: 78px; resize: vertical; font-family: inherit; }
+  .btn {
+    border: none; border-radius: 9px; padding: 9px 16px; font-size: 14px;
+    font-weight: 600; cursor: pointer; color: #fff; background: var(--blue);
+  }
+  .btn:hover { opacity: .92; }
+  .btn.green { background: var(--emerald); }
+  .btn.amber { background: var(--amber); color: #0f172a; }
+  .btn.rose { background: var(--rose); }
+  .btn.gray { background: #334155; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .log-box {
+    background: #090e1a; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; font-family: ui-monospace, monospace; font-size: 12.5px;
+    max-height: 280px; overflow-y: auto; white-space: pre-wrap; color: #cbd5e1;
+  }
+  .pill {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    background: rgba(16,185,129,.18); color: #34d399; border: 1px solid rgba(16,185,129,.4);
+  }
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; background: #1e293b; border: 1px solid var(--cyan);
+    color: #fff; padding: 12px 18px; border-radius: 10px; display: none; z-index: 99;
+  }
+  label.fld { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo">ZhibanOS Studio</div>
+  <button class="nav-btn active" onclick="showTab('overview', this)">1. 设备总览与唤醒</button>
+  <button class="nav-btn" onclick="showTab('media', this)">2. 电子书 / 相册 / 音视频</button>
+  <button class="nav-btn" onclick="showTab('flashcards', this)">3. 学习闪卡编辑器</button>
+  <button class="nav-btn" onclick="showTab('lifestyle', this)">4. 电台 / 待办 / 家居</button>
+  <button class="nav-btn" onclick="showTab('ai', this)">5. 自定义 AI (DeepSeek)</button>
+  <button class="nav-btn" onclick="showTab('files', this)">6. 内置盘 / TF 卡文件</button>
+  <button class="nav-btn" onclick="showTab('elder', this)">7. 长辈关怀与银发后台</button>
+  <button class="nav-btn" onclick="showTab('k12-en', this)">8. 英语学堂词库 (小初高)</button>
+  <button class="nav-btn" onclick="showTab('k12-cl', this)">9. 文言文课文与知识点</button>
+  <button class="nav-btn" onclick="showTab('storybooks', this)">10. 英语绘本与睡前故事</button>
+  <div style="margin-top:auto; font-size:12px; color:var(--muted); padding:8px 10px;">
+    唤醒词: <b style="color:var(--cyan)">小班小班</b><br>
+    (原厂唤醒词模型)
+  </div>
+</aside>
+
+<main class="main">
+  <!-- 1. OVERVIEW -->
+  <section id="tab-overview" class="tab-pane active">
+    <div class="row" style="justify-content:space-between;">
+      <h2>设备总览与语音诊断</h2>
+      <button class="btn gray" onclick="loadOverview()">刷新状态</button>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><div class="stat-lbl">机器人 IP / 电池</div><div class="stat-val" id="ov-ip">--</div></div>
+      <div class="card"><div class="stat-lbl">当前 AI 语音服务</div><div class="stat-val" style="font-size:15px;word-break:break-all" id="ov-ws">--</div></div>
+      <div class="card"><div class="stat-lbl">存储空间 (/mnt/udisk)</div><div class="stat-val" style="font-size:15px" id="ov-disk">--</div></div>
+    </div>
+
+    <div class="card">
+      <h3>语音唤醒说明 & 快捷控制</h3>
+      <p style="color:var(--muted); margin-top:0; line-height:1.6;">
+        机器人的语音唤醒引擎由原厂闭源模型 <code style="color:var(--cyan)">duilite/wakeup.bin</code> 驱动，唤醒词固定为
+        <b style="color:var(--amber)">「小班小班」</b>（或 <b style="color:var(--amber)">「你好小班」</b>），喊“你好小智”不会触发；也可随时按机器人顶部语音键或点下方按钮测试唤醒。
+      </p>
+      <div class="row">
+        <button class="btn green" onclick="devCtrl({action:'wakeup'})">远程唤醒对话</button>
+        <button class="btn rose" onclick="devCtrl({action:'abort'})">中止当前对话</button>
+        <span style="margin-left:12px;">音量 (0-40):</span>
+        <input id="ctrl-vol" type="number" min="0" max="40" value="28" style="width:80px;">
+        <button class="btn" onclick="devCtrl({volume: document.getElementById('ctrl-vol').value})">设置音量</button>
+        <span style="margin-left:12px;">亮度 (50-900):</span>
+        <input id="ctrl-bri" type="number" min="50" max="900" value="500" style="width:90px;">
+        <button class="btn" onclick="devCtrl({brightness: document.getElementById('ctrl-bri').value})">设置亮度</button>
+      </div>
+      <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <span>对话打断模式:</span>
+        <select id="tune-mode">
+          <option value="autostop">AutoStop 一问一答 (推荐·彻底防回声自言自语，支持按键/屏触/唤醒词打断)</option>
+          <option value="realtime">Realtime 持续收音 (实验性·硬件AEC旁路时可能拾取自身回声)</option>
+        </select>
+        <span style="margin-left:8px;">防误触唤醒冷却 (秒):</span>
+        <input id="tune-cd" type="number" min="2" max="15" value="5" style="width:76px;">
+        <button class="btn amber" onclick="saveAssistantTune()">应用打断与防误触参数</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>向机器人屏幕发送通知</h3>
+        <div class="row">
+          <input id="ntf-title" placeholder="标题" value="电脑消息推送" style="flex:1">
+          <input id="ntf-body" placeholder="通知内容" value="ZhibanOS Studio 后台已连接！" style="flex:2">
+          <button class="btn" onclick="sendNotify()">发送</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>核心运行进程 PID</h3>
+        <div id="ov-pids" style="font-family:monospace;color:var(--emerald);font-size:16px;">--</div>
+        <div style="margin-top:8px;font-size:13px;color:var(--muted)" id="ov-asst"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>语音进程与对话日志</h3>
+        <button class="btn gray" onclick="loadLogs()">刷新日志</button>
+      </div>
+      <div class="log-box" id="ov-logs">点击“刷新日志”查看...</div>
+    </div>
+  </section>
+
+  <!-- 2. MEDIA & EBOOKS -->
+  <section id="tab-media" class="tab-pane">
+    <h2>电子书 / 相册 / 音乐 / 视频上传中心</h2>
+    <p style="color:var(--muted); margin-top:-10px;">所有内容直接推送至机器人内部存储 <code>/mnt/udisk/</code>，桌面点击对应图标即可热重载生效，无需重启。</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>上传电子书 (.txt)</h3>
+        <p style="font-size:13px;color:var(--muted)">自动识别并转换 GBK / UTF-8 编码，彻底避免中文乱码。</p>
+        <div class="row">
+          <input type="file" id="up-ebook" accept=".txt">
+          <button class="btn green" onclick="uploadFile('ebook', 'up-ebook', loadMediaLists)">上传到电子书</button>
+        </div>
+        <div id="list-books"></div>
+      </div>
+
+      <div class="card">
+        <h3>上传相册图片 (.jpg / .png / .webp)</h3>
+        <p style="font-size:13px;color:var(--muted)">自动裁剪缩放到 800×480 优化体积，上传后相册将优先展示你的照片。</p>
+        <div class="row">
+          <input type="file" id="up-photo" accept="image/*">
+          <button class="btn green" onclick="uploadFile('photo', 'up-photo', loadMediaLists)">上传到相册</button>
+        </div>
+        <div id="list-photos"></div>
+      </div>
+
+      <div class="card">
+        <h3>上传本地音乐与歌词 (.mp3 / .lrc)</h3>
+        <p style="font-size:13px;color:var(--muted)">支持同名 .mp3 和 .lrc 歌词文件，上传后可在「白噪音 → 本地音乐」播放。</p>
+        <div class="row">
+          <input type="file" id="up-music" accept=".mp3,.lrc">
+          <button class="btn green" onclick="uploadFile('music', 'up-music', loadMediaLists)">上传到音乐</button>
+        </div>
+        <div id="list-music"></div>
+      </div>
+
+      <div class="card">
+        <h3>上传视频 / 转换 TF 卡视频 (MPEG-1 有声流畅版)</h3>
+        <p style="font-size:13px;color:var(--muted)">电脑自动用 ffmpeg 转成 320×176 + 32kHz 音画同步 .mpg（支持完整时长与离线播放）。</p>
+        <div class="row">
+          <input type="file" id="up-video" accept="video/*">
+          <button class="btn green" onclick="uploadFile('video', 'up-video', loadMediaLists)">转码并上传</button>
+          <button class="btn amber" onclick="convertTfVideos()">一键转换 TF 卡 MP4</button>
+        </div>
+        <div id="list-videos"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FLASHCARDS -->
+  <section id="tab-flashcards" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>学习闪卡内容管理（英语词库 / 古诗词）</h2>
+      <div class="row" style="margin:0">
+        <button class="btn gray" onclick="loadFlashcards()">从机器人读取</button>
+        <button class="btn green" onclick="saveFlashcards()">保存并同步到机器人</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>英语单词卡 (<span id="fc-en-cnt">0</span>)</h3>
+        <div class="row">
+          <input id="new-word" placeholder="英文单词" style="width:120px">
+          <input id="new-phon" placeholder="音标 (可选)" style="width:120px">
+          <input id="new-mean" placeholder="中文释义" style="flex:1">
+          <input id="new-ex" placeholder="例句 (可选)" style="flex:1">
+          <button class="btn" onclick="addEnWord()">+ 添加</button>
+        </div>
+        <div style="max-height:360px;overflow:auto;">
+          <table><thead><tr><th>单词</th><th>释义</th><th>操作</th></tr></thead><tbody id="tb-en"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>古诗词 / 背诵卡 (<span id="fc-pm-cnt">0</span>)</h3>
+        <div class="row">
+          <input id="pm-title" placeholder="标题" style="width:120px">
+          <input id="pm-author" placeholder="作者/朝代" style="width:120px">
+          <input id="pm-lines" placeholder="正文内容" style="flex:1">
+          <input id="pm-mean" placeholder="注释/赏析" style="flex:1">
+          <button class="btn" onclick="addPoem()">+ 添加</button>
+        </div>
+        <div style="max-height:360px;overflow:auto;">
+          <table><thead><tr><th>标题</th><th>正文</th><th>操作</th></tr></thead><tbody id="tb-pm"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. LIFESTYLE (FM / TODOS / SMARTHOME) -->
+  <section id="tab-lifestyle" class="tab-pane">
+    <h2>电台频道 / 每日待办 / 智能家居配置</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h3>自定义网络 FM 电台（将显示在频道第 1 页）</h3>
+          <button class="btn green" onclick="saveFM()">保存电台</button>
+        </div>
+        <div class="row">
+          <input id="fm-name" placeholder="台名 (如 私人轻音乐)" style="width:160px">
+          <input id="fm-url" placeholder="http://...mp3" style="flex:1">
+          <button class="btn" onclick="addFM()">+ 添加</button>
+        </div>
+        <table><thead><tr><th>台名</th><th>MP3 流地址</th><th>操作</th></tr></thead><tbody id="tb-fm"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h3>每日待办清单</h3>
+          <button class="btn green" onclick="saveTodos()">保存待办</button>
+        </div>
+        <div class="row">
+          <input id="td-text" placeholder="添加新的待办事项..." style="flex:1">
+          <button class="btn" onclick="addTodo()">+ 添加</button>
+        </div>
+        <table><thead><tr><th>完成</th><th>事项</th><th>操作</th></tr></thead><tbody id="tb-td"></tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>Home Assistant 与 6 路智能家居按钮配置</h3>
+        <button class="btn green" onclick="saveSmartHome()">保存配置</button>
+      </div>
+      <div class="row">
+        <input id="ha-url" placeholder="Home Assistant 地址 (如 http://192.168.31.10:8123)" style="flex:1">
+        <input id="ha-tok" placeholder="长效访问令牌 (Long-Lived Token)" style="flex:1">
+      </div>
+      <div class="grid3" id="ha-devs" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <!-- 5. CUSTOM AI BRAIN -->
+  <section id="tab-ai" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>自定义 AI 语音大脑 (DeepSeek + 联网搜索 + 语音合成)</h2>
+      <div class="row" style="margin:0">
+        <button class="btn amber" onclick="switchVoice('local')">一键切换机器人接入本机 AI</button>
+        <button class="btn gray" onclick="switchVoice('official')">恢复官方小智云端</button>
+      </div>
+    </div>
+
+    <div class="card" style="border-color: var(--cyan);">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <span class="pill">本机 WebSocket 网关监听中</span>
+          <b style="margin-left:10px" id="ai-ws-addr">ws://...:8765/ws</b>
+        </div>
+        <button class="btn green" onclick="saveVoiceCfg()">保存所有 AI 配置</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:8px 0 0;">
+        注：DeepSeek 是纯文本大模型，本身不直接处理音频流。本服务已在你的电脑后台构建完整语音链路：
+        <b>设备唤醒音频(Opus 16k) → ASR 语音转文字 → DeepSeek (+实时联网搜索工具) → 语音合成 TTS → Opus 24k 回传机器人播报</b>。
+      </p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>1. 大语言模型 (LLM) & 联网搜索</h3>
+        <div class="row">
+          <span style="font-size:13px;color:var(--muted)">快捷预设:</span>
+          <button class="btn gray" onclick="presetLLM('deepseek')">DeepSeek</button>
+          <button class="btn gray" onclick="presetLLM('siliconflow')">硅基流动</button>
+          <button class="btn gray" onclick="presetLLM('qwen')">通义千问</button>
+          <button class="btn gray" onclick="presetLLM('openai')">OpenAI</button>
+        </div>
+        <label class="fld">LLM Base URL (OpenAI 兼容)</label>
+        <input id="ai-llm-url" style="width:100%">
+        <label class="fld">LLM API Key</label>
+        <input id="ai-llm-key" type="password" placeholder="sk-..." style="width:100%">
+        <label class="fld">模型名称 (Model)</label>
+        <input id="ai-llm-model" style="width:100%">
+        <label class="fld">联网搜索增强</label>
+        <div class="row">
+          <select id="ai-search-en">
+            <option value="true">开启实时联网搜索 (免费免Key + 可选Tavily)</option>
+            <option value="false">关闭联网搜索</option>
+          </select>
+          <input id="ai-search-key" placeholder="可选 Tavily Key (留空即用免费搜索)" style="flex:1">
+        </div>
+        <label class="fld">机器人人设提示词 (System Prompt)</label>
+        <textarea id="ai-sys-prompt"></textarea>
+      </div>
+
+      <div class="card">
+        <h3>2. 语音识别 (ASR) & 语音合成 (TTS)</h3>
+        <div class="row">
+          <span style="font-size:13px;color:var(--muted)">ASR 预设:</span>
+          <button class="btn gray" onclick="presetASR('siliconflow')">硅基流动 SenseVoice(快/高性价比)</button>
+          <button class="btn gray" onclick="presetASR('groq')">Groq Whisper</button>
+          <button class="btn gray" onclick="presetASR('openai')">OpenAI</button>
+        </div>
+        <label class="fld">ASR Base URL (/audio/transcriptions)</label>
+        <input id="ai-asr-url" style="width:100%">
+        <label class="fld">ASR API Key</label>
+        <input id="ai-asr-key" type="password" placeholder="sk-..." style="width:100%">
+        <label class="fld">ASR 模型名称</label>
+        <input id="ai-asr-model" style="width:100%">
+
+        <label class="fld" style="margin-top:14px;">TTS 语音合成引擎</label>
+        <select id="ai-tts-prov" style="width:100%">
+          <option value="macos">macOS 本机 Tingting 中文神经语音（免费离线、超低延迟）</option>
+          <option value="youdao">有道在线真人语音（免费免 Key）</option>
+          <option value="openai_tts">OpenAI 兼容 /audio/speech API</option>
+        </select>
+        <div class="row" style="margin-top:8px;">
+          <div style="flex:1"><label class="fld">音色名称 (如 Tingting / alloy)</label><input id="ai-tts-voice" style="width:100%"></div>
+          <div style="flex:1"><label class="fld">TTS Base URL (选自定义API时填)</label><input id="ai-tts-url" style="width:100%"></div>
+        </div>
+        <label class="fld">TTS API Key (macOS/有道无需填写)</label>
+        <input id="ai-tts-key" type="password" placeholder="可选" style="width:100%">
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. 在线文字联调测试（测试 DeepSeek + 联网搜索 + TTS 生成）</h3>
+      <div class="row">
+        <input id="ai-test-in" placeholder="输入问题测试（例如：今天北京天气或最新科技新闻）" value="你好，帮我联网查一下今天北京天气怎么样？" style="flex:1">
+        <button class="btn" onclick="testAI()">发送测试</button>
+      </div>
+      <div class="log-box" id="ai-test-out">点击发送测试，即可验证大模型响应、联网搜索工具和语音合成时长。</div>
+    </div>
+  </section>
+
+  <!-- 6. FILES -->
+  <section id="tab-files" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>机器人存储 & TF 卡文件浏览</h2>
+      <div class="row" style="margin:0">
+        <button class="btn" onclick="browseDir('/mnt/udisk')">内置盘 (/mnt/udisk)</button>
+        <button class="btn green" onclick="browseDir('/mnt/card')">TF 卡 (/mnt/card)</button>
+        <button class="btn gray" onclick="browseDir('/mnt/external')">外接 (/mnt/external)</button>
+      </div>
+    </div>
+    <div class="card">
+      <div id="cur-dir-lbl" style="color:var(--cyan);margin-bottom:10px;font-weight:600">/mnt/udisk</div>
+      <table><thead><tr><th>名称</th><th>大小</th><th>操作</th></tr></thead><tbody id="tb-files"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 7. ELDER CARE DASHBOARD -->
+  <section id="tab-elder" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>长辈关怀、健康与银发陪伴后台</h2>
+      <div class="row" style="margin:0">
+        <a class="btn green" href="/api/elder/memoirs/export" target="_blank" style="text-decoration:none">导出回忆录 TXT</a>
+        <button class="btn gray" onclick="loadElder()">刷新看板</button>
+      </div>
+    </div>
+
+    <div id="el-sos-banner" class="card" style="display:none;background:rgba(244,63,94,.22);border:2px solid var(--rose);">
+      <div class="row" style="justify-content:space-between;margin:0">
+        <div>
+          <div style="font-size:18px;font-weight:700;color:#fda4af">紧急求助 SOS 已触发！</div>
+          <div id="el-sos-msg" style="color:#fecdd3;margin-top:4px">--</div>
+        </div>
+        <button class="btn rose" onclick="clearSOS()">已确认联系，解除警报</button>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><div class="stat-lbl">今日平安签到 / 上次活跃</div><div class="stat-val" id="el-safety-val" style="font-size:18px">--</div></div>
+      <div class="card"><div class="stat-lbl">今日服药打卡进度</div><div class="stat-val" id="el-med-prog">--</div></div>
+      <div class="card"><div class="stat-lbl">亲情留言 / 口述回忆</div><div class="stat-val" id="el-msg-cnt">--</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>吃药定时提醒（到点机器人全屏播报+打卡）</h3>
+        <table>
+          <thead><tr><th>时间</th><th>药名</th><th>剂量</th><th>启用</th><th>今日打卡</th><th></th></tr></thead>
+          <tbody id="tb-el-meds"></tbody>
+        </table>
+        <div class="row" style="margin-top:10px">
+          <input id="el-med-time" value="18:00" placeholder="HH:MM" style="width:82px">
+          <input id="el-med-name" placeholder="药名(如阿司匹林)" style="flex:1">
+          <input id="el-med-dose" placeholder="剂量(如1片)" style="width:110px">
+          <button class="btn" onclick="addElderMed()">添加</button>
+          <button class="btn green" onclick="saveElderMeds()">保存并同步</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>亲情留言板（文字直达桌面 · 接收长辈原声回复）</h3>
+        <div class="row">
+          <input id="el-msg-sender" value="女儿/儿子" placeholder="称呼" style="width:110px">
+          <input id="el-msg-text" placeholder="给爸妈发一句话，机器人会弹窗+语音读出来..." style="flex:1">
+          <button class="btn green" onclick="sendElderMsg()">发送</button>
+        </div>
+        <div id="el-msg-list" style="max-height:240px;overflow-y:auto"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>健康日记（血压 / 心率 / 血糖趋势）</h3>
+        <div class="row">
+          <input id="el-bp-sys" type="number" placeholder="高压" style="width:76px">
+          <input id="el-bp-dia" type="number" placeholder="低压" style="width:76px">
+          <input id="el-bp-pul" type="number" placeholder="心率" style="width:76px">
+          <input id="el-bp-sug" type="number" step="0.1" placeholder="血糖" style="width:76px">
+          <input id="el-bp-note" placeholder="备注" style="flex:1">
+          <button class="btn" onclick="addElderHealth()">补录</button>
+        </div>
+        <table>
+          <thead><tr><th>时间</th><th>血压/心率/血糖</th><th>状态</th></tr></thead>
+          <tbody id="tb-el-health"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>紧急联系人与无感看护预警</h3>
+        <div class="row">
+          <input id="el-c-name" placeholder="联系人姓名" style="width:120px">
+          <input id="el-c-phone" placeholder="紧急电话" style="flex:1">
+        </div>
+        <div class="row">
+          <input id="el-c-note" placeholder="医疗备注（血型、过敏史、慢性病）" style="flex:1">
+          <span>无交互预警(小时):</span>
+          <input id="el-inactive-h" type="number" min="2" max="168" value="24" style="width:74px">
+          <button class="btn green" onclick="saveElderContacts()">保存同步</button>
+        </div>
+
+        <h3 style="margin-top:16px">银发暖心陪伴人设 & 慢语速</h3>
+        <div class="row">
+          <input id="el-p-name" placeholder="称呼(如张爷爷)" style="width:130px">
+          <input id="el-p-hobbies" placeholder="长辈爱好(戏曲/散步/养花)" style="flex:1">
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="el-p-en"> 开启暖心陪伴+防诈骗提示词</label>
+          <label style="margin-left:12px"><input type="checkbox" id="el-p-slow" checked> 放慢播报语速 (155wpm)</label>
+          <button class="btn amber" style="margin-left:auto" onclick="saveElderPersona()">应用 AI 人设</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>口述回忆录档案（自动整理文字 + 永久保留原声）</h3>
+      <div id="el-memoir-list"></div>
+    </div>
+  </section>
+
+  <!-- 8. K12 ENGLISH ACADEMY -->
+  <section id="tab-k12-en" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>英语学堂 · 小初高分级分单元词库 (<span id="k12-en-cnt">0</span>)</h2>
+      <div class="row" style="margin:0">
+        <select id="k12-en-st-flt" onchange="renderK12En()">
+          <option value="0">全部学段</option><option value="1">小学 (100词)</option><option value="2">初中 (100词)</option><option value="3">高中 (100词)</option>
+        </select>
+        <select id="k12-en-un-flt" onchange="renderK12En()">
+          <option value="0">全部单元</option><option value="1">U1</option><option value="2">U2</option><option value="3">U3</option><option value="4">U4</option><option value="5">U5</option><option value="6">U6</option>
+        </select>
+        <button class="btn gray" onclick="loadK12En(false)">从机器人读取</button>
+        <button class="btn amber" onclick="loadK12En(true)">载入内置300词</button>
+        <button class="btn green" onclick="saveK12En()">保存并热同步</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <select id="k12-e-st"><option value="1">小学</option><option value="2">初中</option><option value="3">高中</option></select>
+        <select id="k12-e-un"><option value="1">U1</option><option value="2">U2</option><option value="3">U3</option><option value="4">U4</option><option value="5">U5</option><option value="6">U6</option></select>
+        <input id="k12-e-unm" placeholder="单元主题" style="width:110px">
+        <input id="k12-e-w" placeholder="单词" style="width:120px">
+        <input id="k12-e-p" placeholder="音标" style="width:110px">
+        <input id="k12-e-m" placeholder="词性与释义" style="flex:1">
+      </div>
+      <div class="row">
+        <input id="k12-e-col" placeholder="常用搭配" style="width:180px">
+        <input id="k12-e-ex" placeholder="英文例句" style="flex:1">
+        <input id="k12-e-cn" placeholder="中文例句译文" style="flex:1">
+        <input id="k12-e-tip" placeholder="词根/记忆技巧" style="width:160px">
+        <button class="btn" onclick="addK12En()">+ 添加</button>
+      </div>
+      <div class="row">
+        <input id="k12-e-bulk" placeholder="批量导入：学段|单元|单元名|单词|音标|释义|搭配|英例|中例|技巧（分号隔开多条）" style="flex:1">
+        <button class="btn gray" onclick="bulkImportK12En()">批量追加</button>
+      </div>
+      <div style="max-height:380px;overflow:auto;">
+        <table><thead><tr><th>学段/单元</th><th>单词 & 音标</th><th>释义 & 搭配</th><th>双语例句 & 技巧</th><th>操作</th></tr></thead><tbody id="tb-k12-en"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. K12 CLASSICAL CHINESE ACADEMY -->
+  <section id="tab-k12-cl" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>文言文学堂 · 完整课文与逐条知识点 (<span id="k12-cl-cnt">0</span>)</h2>
+      <div class="row" style="margin:0">
+        <select id="k12-cl-st-flt" onchange="renderK12Cl()">
+          <option value="0">全部学段</option><option value="1">小学 (12篇)</option><option value="2">初中 (12篇)</option><option value="3">高中 (12篇)</option>
+        </select>
+        <button class="btn gray" onclick="loadK12Cl(false)">从机器人读取</button>
+        <button class="btn amber" onclick="loadK12Cl(true)">载入内置36篇</button>
+        <button class="btn green" onclick="saveK12Cl()">保存并热同步</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>课文目录</h3>
+        <div class="row">
+          <select id="cl-new-st"><option value="1">小学</option><option value="2">初中</option><option value="3">高中</option></select>
+          <input id="cl-new-title" placeholder="新篇名" style="flex:1">
+          <input id="cl-new-auth" placeholder="作者/出处" style="width:120px">
+          <button class="btn" onclick="addClLesson()">+ 新建课文</button>
+        </div>
+        <div id="cl-lesson-list" style="max-height:460px;overflow:auto;"></div>
+      </div>
+      <div class="card">
+        <h3>课文详情与知识点：<span id="cl-cur-title" style="color:#fff">请选择左侧篇目</span></h3>
+        <label class="fld">出处与背景</label>
+        <input id="cl-ed-bg" style="width:100%" onchange="saveCurClFields()">
+        <label class="fld">完整原文（支持分段换行）</label>
+        <textarea id="cl-ed-orig" style="min-height:84px" onchange="saveCurClFields()"></textarea>
+        <label class="fld">完整白话译文</label>
+        <textarea id="cl-ed-tr" style="min-height:76px" onchange="saveCurClFields()"></textarea>
+        <h3 style="margin-top:12px">本篇知识点 (<span id="cl-kp-cnt">0</span>)</h3>
+        <div class="row">
+          <select id="kp-kind"><option>实词</option><option>虚词</option><option>古今异义</option><option>通假字</option><option>词类活用</option><option>特殊句式</option><option>主旨赏析</option></select>
+          <input id="kp-term" placeholder="知识点词条" style="width:120px">
+          <input id="kp-det" placeholder="详细解析" style="flex:1">
+        </div>
+        <div class="row">
+          <input id="kp-q" placeholder="随堂测验题干" style="flex:1">
+          <input id="kp-a" placeholder="标准答案" style="width:170px">
+          <button class="btn" onclick="addClKP()">+ 加知识点</button>
+        </div>
+        <div id="cl-kp-list" style="max-height:200px;overflow:auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. GRADE 1-3 PICTURE BOOKS & BEDTIME STORIES -->
+  <section id="tab-storybooks" class="tab-pane">
+    <div class="row" style="justify-content:space-between;">
+      <h2>英语绘本与睡前故事（小学 1~3 年级）</h2>
+      <div class="row" style="margin:0">
+        <button class="btn gray" onclick="loadStorybooks(false)">从机器人读取</button>
+        <button class="btn amber" onclick="loadStorybooks(true)">载入内置 12 册绘本/故事</button>
+        <button class="btn green" onclick="saveStorybooks()">保存并热同步到机器人</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>绘本 / 故事书架 (<span id="sb-cnt">0</span>)</h3>
+        <div class="row">
+          <select id="sb-new-kind"><option value="picture">英语绘本</option><option value="bedtime">睡前故事</option></select>
+          <select id="sb-new-grade"><option value="1">1年级</option><option value="2">2年级</option><option value="3">3年级</option></select>
+          <input id="sb-new-title" placeholder="英文/主标题" style="flex:1">
+          <input id="sb-new-cn" placeholder="中文副标题" style="width:130px">
+          <button class="btn" onclick="addStorybook()">+ 新建一册</button>
+        </div>
+        <div id="sb-book-list" style="max-height:420px;overflow:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h3>页面编辑器：<span id="sb-cur-title" style="color:#fff">请选择左侧绘本</span></h3>
+        <div class="row">
+          <select id="sb-pg-scene">
+            <option value="0">内置插画0: 晴朗草地小兔</option>
+            <option value="1">内置插画1: 开心农场红谷仓</option>
+            <option value="2">内置插画2: 公园红风筝</option>
+            <option value="3">内置插画3: 小熊温暖面包店</option>
+            <option value="4">内置插画4: 星空火箭之旅</option>
+            <option value="5">内置插画5: 大海帆船与鲸鱼</option>
+            <option value="6">内置插画6: 月亮船晚安曲</option>
+            <option value="7">内置插画7: 森林小猫头鹰</option>
+            <option value="8">内置插画8: 云朵枕头天空</option>
+            <option value="9">内置插画9: 萤火虫梦乡火车</option>
+          </select>
+          <input type="file" id="sb-img-file" accept="image/*" style="flex:1">
+          <button class="btn gray" onclick="uploadStoryImg()">上传自定义插图</button>
+        </div>
+        <div class="row">
+          <input id="sb-pg-en" placeholder="英文正文（适合1-3年级朗读短句）" style="flex:1">
+        </div>
+        <div class="row">
+          <input id="sb-pg-cn" placeholder="中文翻译/睡前伴读句" style="flex:1">
+          <input id="sb-pg-voc" placeholder="核心生词 (如 sunny 晴朗)" style="width:180px">
+          <input id="sb-pg-img" placeholder="插图文件名(可选)" style="width:130px">
+          <button class="btn" onclick="addStoryPage()">+ 加一页</button>
+        </div>
+        <div id="sb-page-list" style="max-height:300px;overflow:auto;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const api = async (path, opt) => {
+  const r = await fetch(path, opt);
+  return await r.json();
+};
+const toast = (msg, err=false) => {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderColor = err ? '#f43f5e' : '#06b6d4';
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3200);
+};
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'overview') loadOverview();
+  if (id === 'media') loadMediaLists();
+  if (id === 'flashcards') loadFlashcards();
+  if (id === 'lifestyle') loadLifestyle();
+  if (id === 'ai') loadVoiceCfg();
+  if (id === 'files') browseDir('/mnt/udisk');
+  if (id === 'elder') loadElder();
+  if (id === 'k12-en') loadK12En();
+  if (id === 'k12-cl') loadK12Cl();
+  if (id === 'storybooks') loadStorybooks();
+}
+
+async function loadOverview() {
+  const d = await api('/api/overview');
+  document.getElementById('ov-ip').textContent = `${d.robot_ip} · ${d.battery_pct}%`;
+  document.getElementById('ov-ws').textContent = (d.assistant_config && d.assistant_config.ws_url) || '未知';
+  document.getElementById('ov-disk').textContent = d.udisk_df || '--';
+  document.getElementById('ov-pids').textContent = d.pids || '--';
+  document.getElementById('ov-asst').textContent = `状态: ${JSON.stringify(d.assistant_status || {})}`;
+  if (d.assistant_config) {
+    if (d.assistant_config.listening_mode) document.getElementById('tune-mode').value = d.assistant_config.listening_mode;
+    if (d.assistant_config.wakeup_cooldown) document.getElementById('tune-cd').value = Math.round(d.assistant_config.wakeup_cooldown / 1000);
+  }
+  if (d.local_ws_url) document.getElementById('ai-ws-addr').textContent = d.local_ws_url;
+}
+async function devCtrl(payload) {
+  await api('/api/device/control', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  toast('指令已发送');
+}
+async function saveAssistantTune() {
+  const mode = document.getElementById('tune-mode').value;
+  const cdSec = Math.max(2, Math.min(15, parseInt(document.getElementById('tune-cd').value || '5', 10)));
+  const r = await api('/api/assistant/tune', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({listening_mode: mode, aec_mode: 'local', wakeup_cooldown: cdSec * 1000}),
+  });
+  if (r.ok) toast('对话打断与防误触参数已实时生效');
+  else toast('参数下发失败', true);
+}
+async function sendNotify() {
+  const title = document.getElementById('ntf-title').value;
+  const body = document.getElementById('ntf-body').value;
+  await api('/api/notify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title, body})});
+  toast('屏幕通知已推送');
+}
+async function loadLogs() {
+  const d = await api('/api/logs');
+  const vtxt = (d.voice_logs || []).map(x => `[本机 ${x.time}][${x.kind}] ${x.text}`).join('\n');
+  document.getElementById('ov-logs').textContent = (vtxt ? vtxt + '\n--- 设备 xiaozhi.log ---\n' : '') + (d.xiaozhi_log || '');
+}
+
+async function uploadFile(kind, inputId, cb) {
+  const inp = document.getElementById(inputId);
+  if (!inp.files || !inp.files[0]) return toast('请先选择文件', true);
+  const file = inp.files[0];
+  toast(`正在处理并上传 ${file.name} ...`);
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 8192) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  const b64 = btoa(bin);
+  const res = await api('/api/upload', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({kind, filename: file.name, b64})
+  });
+  if (res.ok) { toast(`已上传至 ${res.path}`); inp.value = ''; if (cb) cb(); }
+  else toast(res.error || '上传失败', true);
+}
+
+async function renderSimpleList(dir, elId) {
+  const d = await api('/api/files?dir=' + encodeURIComponent(dir));
+  const items = (d.items || []).filter(x => !x.is_dir);
+  const el = document.getElementById(elId);
+  if (!items.length) { el.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无自定义文件</div>'; return; }
+  el.innerHTML = items.map(x => `
+    <div class="row" style="justify-content:space-between;background:#0f172a;padding:7px 10px;border-radius:8px;margin:5px 0;">
+      <span>${x.name} <small style="color:var(--muted)">(${Math.ceil(x.size/1024)} KB)</small></span>
+      <button class="btn rose" style="padding:4px 10px;font-size:12px" onclick="delFile('${x.path}', loadMediaLists)">删除</button>
+    </div>`).join('');
+}
+function loadMediaLists() {
+  renderSimpleList('/mnt/udisk/books', 'list-books');
+  renderSimpleList('/mnt/udisk/photos', 'list-photos');
+  renderSimpleList('/mnt/udisk/music', 'list-music');
+  renderSimpleList('/mnt/udisk/videos', 'list-videos');
+}
+async function convertTfVideos() {
+  toast('正在扫描并转换 TF 卡里的 MP4 视频，请稍候...');
+  const r = await api('/api/video/convert_tf_all', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  if (r.ok) {
+    const okCnt = (r.converted || []).filter(x => x.ok).length;
+    toast(`TF 卡扫描 ${r.count} 个视频，已完成 ${okCnt} 个有声视频缓存！`);
+  } else {
+    toast(r.error || '转换失败', true);
+  }
+}
+async function delFile(path, cb) {
+  await api('/api/files/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path})});
+  toast('已删除 ' + path);
+  if (cb) cb();
+}
+
+let fcEn = [], fcPm = [];
+async function loadFlashcards() {
+  const d = await api('/api/flashcards');
+  fcEn = d.english || [];
+  fcPm = d.poems || [];
+  renderFlashcards();
+}
+function renderFlashcards() {
+  document.getElementById('fc-en-cnt').textContent = fcEn.length;
+  document.getElementById('fc-pm-cnt').textContent = fcPm.length;
+  document.getElementById('tb-en').innerHTML = fcEn.map((w,i)=>`<tr><td><b>${w.word}</b></td><td>${w.meaning}</td><td><button class="btn rose" style="padding:4px 8px" onclick="fcEn.splice(${i},1);renderFlashcards()">删</button></td></tr>`).join('');
+  document.getElementById('tb-pm').innerHTML = fcPm.map((p,i)=>`<tr><td><b>${p.title}</b> (${p.author})</td><td>${p.lines}</td><td><button class="btn rose" style="padding:4px 8px" onclick="fcPm.splice(${i},1);renderFlashcards()">删</button></td></tr>`).join('');
+}
+function addEnWord() {
+  const w = document.getElementById('new-word').value.trim();
+  const m = document.getElementById('new-mean').value.trim();
+  if (!w || !m) return toast('请至少填写单词和中文释义', true);
+  fcEn.unshift({
+    word: w, phonetic: document.getElementById('new-phon').value.trim(),
+    meaning: m, example: document.getElementById('new-ex').value.trim()
+  });
+  ['new-word','new-phon','new-mean','new-ex'].forEach(id=>document.getElementById(id).value='');
+  renderFlashcards();
+}
+function addPoem() {
+  const t = document.getElementById('pm-title').value.trim();
+  const l = document.getElementById('pm-lines').value.trim();
+  if (!t || !l) return toast('请填写标题和正文', true);
+  fcPm.unshift({
+    title: t, author: document.getElementById('pm-author').value.trim() || '自定义',
+    lines: l, meaning: document.getElementById('pm-mean').value.trim()
+  });
+  ['pm-title','pm-author','pm-lines','pm-mean'].forEach(id=>document.getElementById(id).value='');
+  renderFlashcards();
+}
+async function saveFlashcards() {
+  const r = await api('/api/flashcards', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({english:fcEn, poems:fcPm})});
+  if (r.ok) toast(`已同步 ${r.en_count} 个单词、${r.poem_count} 首诗词到机器人`);
+  else toast(r.error || '同步失败', true);
+}
+
+let fmList = [], tdList = [], haDevs = [];
+async function loadLifestyle() {
+  const [f, t, h] = await Promise.all([api('/api/fm'), api('/api/todos'), api('/api/smarthome')]);
+  fmList = f.stations || [];
+  tdList = t.todos || [];
+  document.getElementById('ha-url').value = h.ha_url || '';
+  document.getElementById('ha-tok').value = h.ha_token || '';
+  haDevs = h.devices || [];
+  renderLifestyle();
+}
+function renderLifestyle() {
+  document.getElementById('tb-fm').innerHTML = fmList.map((s,i)=>`<tr><td>${s.name}</td><td style="font-size:12px;color:var(--muted)">${s.url}</td><td><button class="btn rose" style="padding:4px 8px" onclick="fmList.splice(${i},1);renderLifestyle()">删</button></td></tr>`).join('');
+  document.getElementById('tb-td').innerHTML = tdList.map((t,i)=>`<tr><td><input type="checkbox" ${t.done?'checked':''} onchange="tdList[${i}].done=this.checked"></td><td>${t.text}</td><td><button class="btn rose" style="padding:4px 8px" onclick="tdList.splice(${i},1);renderLifestyle()">删</button></td></tr>`).join('');
+  document.getElementById('ha-devs').innerHTML = haDevs.map((d,i)=>`<div style="background:#0f172a;padding:10px;border-radius:10px;border:1px solid var(--border)"><label class="fld">设备 ${i+1} 名称 & Entity ID</label><input value="${d.name}" onchange="haDevs[${i}].name=this.value" style="width:100%;margin-bottom:6px;"><input value="${d.entity}" onchange="haDevs[${i}].entity=this.value" style="width:100%;font-size:12px;"></div>`).join('');
+}
+function addFM() {
+  const n = document.getElementById('fm-name').value.trim(), u = document.getElementById('fm-url').value.trim();
+  if (!n || !u) return toast('请填写台名和地址', true);
+  fmList.unshift({name:n, url:u});
+  document.getElementById('fm-name').value=''; document.getElementById('fm-url').value='';
+  renderLifestyle();
+}
+async function saveFM() { await api('/api/fm', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({stations:fmList})}); toast('自定义电台已同步到机器人'); }
+function addTodo() {
+  const txt = document.getElementById('td-text').value.trim();
+  if (!txt) return;
+  tdList.unshift({done:false, text:txt});
+  document.getElementById('td-text').value='';
+  renderLifestyle();
+}
+async function saveTodos() { await api('/api/todos', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({todos:tdList})}); toast('待办已同步'); }
+async function saveSmartHome() {
+  await api('/api/smarthome', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ha_url:document.getElementById('ha-url').value, ha_token:document.getElementById('ha-tok').value, devices:haDevs})
+  });
+  toast('智能家居配置已同步');
+}
+
+async function loadVoiceCfg() {
+  const [c, ov] = await Promise.all([api('/api/voice_config'), api('/api/overview')]);
+  if (ov.local_ws_url) document.getElementById('ai-ws-addr').textContent = ov.local_ws_url;
+  document.getElementById('ai-llm-url').value = c.llm_base_url || '';
+  document.getElementById('ai-llm-key').value = c.llm_api_key || '';
+  document.getElementById('ai-llm-model').value = c.llm_model || '';
+  document.getElementById('ai-search-en').value = String(c.enable_web_search !== false);
+  document.getElementById('ai-search-key').value = c.search_api_key || '';
+  document.getElementById('ai-sys-prompt').value = c.system_prompt || '';
+  document.getElementById('ai-asr-url').value = c.asr_base_url || '';
+  document.getElementById('ai-asr-key').value = c.asr_api_key || '';
+  document.getElementById('ai-asr-model').value = c.asr_model || '';
+  document.getElementById('ai-tts-prov').value = c.tts_provider || 'macos';
+  document.getElementById('ai-tts-voice').value = c.tts_voice || 'Tingting';
+  document.getElementById('ai-tts-url').value = c.tts_base_url || '';
+  document.getElementById('ai-tts-key').value = c.tts_api_key || '';
+}
+function presetLLM(p) {
+  if (p === 'deepseek') {
+    document.getElementById('ai-llm-url').value = 'https://api.deepseek.com/v1';
+    document.getElementById('ai-llm-model').value = 'deepseek-chat';
+  } else if (p === 'siliconflow') {
+    document.getElementById('ai-llm-url').value = 'https://api.siliconflow.cn/v1';
+    document.getElementById('ai-llm-model').value = 'deepseek-ai/DeepSeek-V3';
+  } else if (p === 'qwen') {
+    document.getElementById('ai-llm-url').value = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+    document.getElementById('ai-llm-model').value = 'qwen-plus';
+  } else {
+    document.getElementById('ai-llm-url').value = 'https://api.openai.com/v1';
+    document.getElementById('ai-llm-model').value = 'gpt-4o-mini';
+  }
+}
+function presetASR(p) {
+  if (p === 'siliconflow') {
+    document.getElementById('ai-asr-url').value = 'https://api.siliconflow.cn/v1';
+    document.getElementById('ai-asr-model').value = 'FunAudioLLM/SenseVoiceSmall';
+  } else if (p === 'groq') {
+    document.getElementById('ai-asr-url').value = 'https://api.groq.com/openai/v1';
+    document.getElementById('ai-asr-model').value = 'whisper-large-v3-turbo';
+  } else {
+    document.getElementById('ai-asr-url').value = 'https://api.openai.com/v1';
+    document.getElementById('ai-asr-model').value = 'whisper-1';
+  }
+}
+async function saveVoiceCfg() {
+  const payload = {
+    llm_base_url: document.getElementById('ai-llm-url').value.trim(),
+    llm_api_key: document.getElementById('ai-llm-key').value.trim(),
+    llm_model: document.getElementById('ai-llm-model').value.trim(),
+    enable_web_search: document.getElementById('ai-search-en').value === 'true',
+    search_api_key: document.getElementById('ai-search-key').value.trim(),
+    system_prompt: document.getElementById('ai-sys-prompt').value.trim(),
+    asr_base_url: document.getElementById('ai-asr-url').value.trim(),
+    asr_api_key: document.getElementById('ai-asr-key').value.trim(),
+    asr_model: document.getElementById('ai-asr-model').value.trim(),
+    tts_provider: document.getElementById('ai-tts-prov').value,
+    tts_voice: document.getElementById('ai-tts-voice').value.trim(),
+    tts_base_url: document.getElementById('ai-tts-url').value.trim(),
+    tts_api_key: document.getElementById('ai-tts-key').value.trim(),
+  };
+  await api('/api/voice_config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  toast('AI 语音配置已保存并即时生效');
+}
+async function switchVoice(mode) {
+  const r = await api('/api/voice_switch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode})});
+  if (r.ok) toast(`已将机器人切换至: ${r.ws_url}`);
+  else toast('切换失败，请确认机器人在线', true);
+}
+async function testAI() {
+  await saveVoiceCfg();
+  const txt = document.getElementById('ai-test-in').value.trim();
+  document.getElementById('ai-test-out').textContent = '正在请求大模型并合成语音...';
+  const r = await api('/api/voice_test', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text: txt})});
+  if (r.ok) {
+    document.getElementById('ai-test-out').textContent = `AI 回复: ${r.reply}\nTTS 音频: ${r.duration_sec} 秒 (${r.pcm_bytes} B PCM)`;
+  } else {
+    document.getElementById('ai-test-out').textContent = '错误: ' + (r.error || '未知');
+  }
+}
+
+async function browseDir(dir) {
+  document.getElementById('cur-dir-lbl').textContent = dir;
+  const d = await api('/api/files?dir=' + encodeURIComponent(dir));
+  const items = d.items || [];
+  if (!items.length) {
+    document.getElementById('tb-files').innerHTML = '<tr><td colspan="3" style="color:var(--muted)">目录为空或未插入 TF 卡</td></tr>';
+    return;
+  }
+  document.getElementById('tb-files').innerHTML = items.map(x => `
+    <tr>
+      <td>${x.is_dir ? `<a href="#" style="color:var(--cyan)" onclick="browseDir('${x.path}');return false;">[目录] ${x.name}</a>` : x.name}</td>
+      <td>${x.is_dir ? '--' : Math.ceil(x.size/1024) + ' KB'}</td>
+      <td>${x.is_dir ? '' : `<button class="btn rose" style="padding:4px 10px" onclick="delFile('${x.path}', ()=>browseDir('${dir}'))">删除</button>`}</td>
+    </tr>`).join('');
+}
+
+let elderMeds = [];
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function loadElder() {
+  const d = await api('/api/elder/dashboard');
+  elderMeds = d.meds || [];
+  const saf = d.safety || {};
+  const sosB = document.getElementById('el-sos-banner');
+  if (saf.sos_active) {
+    sosB.style.display = 'block';
+    document.getElementById('el-sos-msg').textContent = `触发时间：${saf.sos_time || '--'} · ${(saf.sos_history && saf.sos_history[0] && saf.sos_history[0].note) || ''}`;
+  } else {
+    sosB.style.display = 'none';
+  }
+  const al = saf.alert_level || 'normal';
+  const lvlTxt = al === 'sos' ? '紧急求助中' : (al === 'inactive' ? '长期未活跃预警!' : '今日状态正常');
+  const elS = document.getElementById('el-safety-val');
+  elS.textContent = `${lvlTxt} · ${saf.last_active_str || '--'} (${saf.inactive_hours || 0}h前)`;
+  elS.style.color = al === 'sos' ? '#f43f5e' : (al === 'inactive' ? '#f59e0b' : '#10b981');
+
+  const today = new Date().toISOString().slice(0, 10);
+  const enabledM = elderMeds.filter(m => m.enabled);
+  const takenM = enabledM.filter(m => m.last_taken === today);
+  document.getElementById('el-med-prog').textContent = `${takenM.length} / ${enabledM.length} 已打卡`;
+
+  const msgs = d.messages || [];
+  const mems = d.memoirs || [];
+  document.getElementById('el-msg-cnt').textContent = `${msgs.length} 条留言 · ${mems.length} 篇回忆`;
+
+  renderElderMeds();
+
+  document.getElementById('el-msg-list').innerHTML = msgs.slice(0, 12).map(m => `
+    <div style="background:#0f172a;padding:9px 11px;border-radius:8px;margin-bottom:7px;border-left:3px solid ${m.direction==='from_robot'?'#10b981':'#3b82f6'}">
+      <div style="font-size:12px;color:var(--muted)">${escHtml(m.ts)} · <b>${escHtml(m.sender)}</b> (${m.direction==='from_robot'?'长辈发回':'家人发送'})</div>
+      <div style="margin-top:4px;font-size:14px">${escHtml(m.text)}</div>
+      ${m.audio_file ? `<audio controls src="/api/elder/audio/${encodeURIComponent(m.audio_file)}" style="margin-top:6px;height:30px;width:100%"></audio>` : ''}
+    </div>`).join('') || '<div style="color:var(--muted)">暂无亲情留言</div>';
+
+  const hlogs = d.health_logs || [];
+  document.getElementById('tb-el-health').innerHTML = hlogs.slice(0, 12).map(h => `
+    <tr>
+      <td style="font-size:12px;color:var(--muted)">${escHtml(h.ts)}</td>
+      <td>${h.sys||0}/${h.dia||0} mmHg · 心率 ${h.pulse||0}${h.sugar>0?` · 血糖 ${h.sugar}`:''}</td>
+      <td><span class="pill" style="background:${h.status==='正常'?'rgba(16,185,129,.18)':'rgba(244,63,94,.2)'};color:${h.status==='正常'?'#34d399':'#fda4af'}">${escHtml(h.status)}</span></td>
+    </tr>`).join('') || '<tr><td colspan="3" style="color:var(--muted)">暂无健康记录（长辈可在机器人口述或手动记录）</td></tr>';
+
+  const c0 = (saf.contacts && saf.contacts[0]) || {};
+  document.getElementById('el-c-name').value = c0.name || '';
+  document.getElementById('el-c-phone').value = c0.phone || '';
+  document.getElementById('el-c-note').value = c0.note || '';
+  document.getElementById('el-inactive-h').value = saf.inactive_alert_hours || 24;
+
+  const p = d.elder_persona || {};
+  document.getElementById('el-p-name').value = p.elder_name || '';
+  document.getElementById('el-p-hobbies').value = p.hobbies || '';
+  document.getElementById('el-p-en').checked = !!p.enabled;
+  document.getElementById('el-p-slow').checked = p.slow_tts !== false;
+
+  document.getElementById('el-memoir-list').innerHTML = mems.slice(0, 10).map(mm => `
+    <div style="background:#0f172a;padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid var(--border)">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <b>${escHtml(mm.title)}</b><span style="font-size:12px;color:var(--muted)">${escHtml(mm.ts)}</span>
+      </div>
+      <div style="font-size:14px;line-height:1.5">${escHtml(mm.story_text || mm.raw_text)}</div>
+      ${mm.audio_file ? `<audio controls src="/api/elder/audio/${encodeURIComponent(mm.audio_file)}" style="margin-top:8px;height:30px;width:100%"></audio>` : ''}
+    </div>`).join('') || '<div style="color:var(--muted)">暂无口述回忆录（长辈可在「口述回忆」页面按提示聊往事并存档）</div>';
+}
+function renderElderMeds() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('tb-el-meds').innerHTML = elderMeds.map((m, i) => `
+    <tr>
+      <td><input value="${escHtml(m.time)}" onchange="elderMeds[${i}].time=this.value" style="width:68px"></td>
+      <td><input value="${escHtml(m.name)}" onchange="elderMeds[${i}].name=this.value" style="width:110px"></td>
+      <td><input value="${escHtml(m.dosage)}" onchange="elderMeds[${i}].dosage=this.value" style="width:110px"></td>
+      <td><input type="checkbox" ${m.enabled?'checked':''} onchange="elderMeds[${i}].enabled=this.checked"></td>
+      <td style="font-size:12px;color:${m.last_taken===today?'#34d399':'var(--muted)'}">${m.last_taken===today?'已服 '+(m.last_taken_time||''):'待服'}</td>
+      <td><button class="btn rose" style="padding:4px 8px" onclick="elderMeds.splice(${i},1);renderElderMeds()">删</button></td>
+    </tr>`).join('');
+}
+function addElderMed() {
+  const t = document.getElementById('el-med-time').value.trim();
+  const n = document.getElementById('el-med-name').value.trim();
+  const d = document.getElementById('el-med-dose').value.trim() || '1片';
+  if (!t || !n) return toast('请填写服药时间和药名', true);
+  elderMeds.push({id: Date.now() % 100000, time: t, name: n, dosage: d, enabled: true, last_taken: ''});
+  document.getElementById('el-med-name').value = '';
+  document.getElementById('el-med-dose').value = '';
+  renderElderMeds();
+}
+async function saveElderMeds() {
+  const r = await api('/api/elder/meds', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({meds: elderMeds})});
+  if (r.ok) { toast('吃药提醒已保存并同步到机器人'); loadElder(); }
+  else toast('保存失败', true);
+}
+async function sendElderMsg() {
+  const sender = document.getElementById('el-msg-sender').value.trim() || '家人';
+  const text = document.getElementById('el-msg-text').value.trim();
+  if (!text) return toast('请输入留言内容', true);
+  const r = await api('/api/elder/messages', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sender, text})});
+  if (r.ok) { document.getElementById('el-msg-text').value=''; toast('亲情留言已送达机器人'); loadElder(); }
+}
+async function addElderHealth() {
+  const payload = {
+    sys: parseInt(document.getElementById('el-bp-sys').value || '0', 10),
+    dia: parseInt(document.getElementById('el-bp-dia').value || '0', 10),
+    pulse: parseInt(document.getElementById('el-bp-pul').value || '0', 10),
+    sugar: parseFloat(document.getElementById('el-bp-sug').value || '0'),
+    note: document.getElementById('el-bp-note').value.trim(),
+  };
+  await api('/api/elder/health', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  toast('健康记录已保存'); loadElder();
+}
+async function saveElderContacts() {
+  const contacts = [{
+    name: document.getElementById('el-c-name').value.trim() || '家人',
+    phone: document.getElementById('el-c-phone').value.trim(),
+    note: document.getElementById('el-c-note').value.trim(),
+  }];
+  const hrs = parseInt(document.getElementById('el-inactive-h').value || '24', 10);
+  await api('/api/elder/contacts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({contacts, inactive_alert_hours: hrs})});
+  toast('紧急联系人与平安阈值已同步'); loadElder();
+}
+async function saveElderPersona() {
+  const payload = {
+    enabled: document.getElementById('el-p-en').checked,
+    slow_tts: document.getElementById('el-p-slow').checked,
+    elder_name: document.getElementById('el-p-name').value.trim(),
+    hobbies: document.getElementById('el-p-hobbies').value.trim(),
+  };
+  await api('/api/elder/persona', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  toast('银发 AI 陪伴人设与语速设置已生效');
+}
+async function clearSOS() {
+  await api('/api/elder/sos_clear', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  toast('SOS 警报已解除'); loadElder();
+}
+
+let k12En = [], k12Cl = [], clSel = 0;
+const STG_LBL = {1:'小学', 2:'初中', 3:'高中'};
+
+async function loadK12En(useDefaults=false) {
+  const d = await api('/api/k12/english' + (useDefaults ? '?defaults=1' : ''));
+  k12En = d.items || [];
+  renderK12En();
+  toast(useDefaults ? `已载入内置 ${k12En.length} 词（点击保存热同步）` : `已加载英语词库 ${k12En.length} 词`);
+}
+function renderK12En() {
+  const sf = parseInt(document.getElementById('k12-en-st-flt').value || '0', 10);
+  const uf = parseInt(document.getElementById('k12-en-un-flt').value || '0', 10);
+  const view = k12En.map((x, i) => ({x, i})).filter(o => (!sf || o.x.stage === sf) && (!uf || o.x.unit === uf));
+  document.getElementById('k12-en-cnt').textContent = `${view.length} / ${k12En.length}`;
+  document.getElementById('tb-k12-en').innerHTML = view.map(({x, i}) => `
+    <tr>
+      <td><span class="pill">${STG_LBL[x.stage]||'小学'}·U${x.unit}</span><div style="font-size:11px;color:var(--muted)">${escHtml(x.unit_name||'')}</div></td>
+      <td><b>${escHtml(x.word)}</b><div style="font-size:12px;color:var(--cyan)">${escHtml(x.phonetic)}</div></td>
+      <td>${escHtml(x.meaning)}<div style="font-size:12px;color:var(--amber)">${escHtml(x.collocation||'')}</div></td>
+      <td style="font-size:12px;color:var(--muted)">${escHtml(x.example_en||'')}<br>${escHtml(x.example_cn||'')}<div style="color:#93c5fd">${escHtml(x.tip||'')}</div></td>
+      <td><button class="btn rose" style="padding:4px 8px" onclick="k12En.splice(${i},1);renderK12En()">删</button></td>
+    </tr>`).join('');
+}
+function addK12En() {
+  const w = document.getElementById('k12-e-w').value.trim(), m = document.getElementById('k12-e-m').value.trim();
+  if (!w || !m) return toast('请至少填写单词与释义', true);
+  const un = parseInt(document.getElementById('k12-e-un').value, 10);
+  k12En.unshift({
+    stage: parseInt(document.getElementById('k12-e-st').value, 10), unit: un,
+    unit_name: document.getElementById('k12-e-unm').value.trim() || `第${un}单元`,
+    word: w, phonetic: document.getElementById('k12-e-p').value.trim(), meaning: m,
+    collocation: document.getElementById('k12-e-col').value.trim(),
+    example_en: document.getElementById('k12-e-ex').value.trim(),
+    example_cn: document.getElementById('k12-e-cn').value.trim(),
+    tip: document.getElementById('k12-e-tip').value.trim(),
+  });
+  ['k12-e-w','k12-e-p','k12-e-m','k12-e-col','k12-e-ex','k12-e-cn','k12-e-tip'].forEach(id=>document.getElementById(id).value='');
+  renderK12En();
+}
+function bulkImportK12En() {
+  const raw = document.getElementById('k12-e-bulk').value.trim();
+  if (!raw) return toast('请输入批量词库内容', true);
+  let added = 0;
+  raw.split(/[;\n]+/).forEach(row => {
+    const p = row.trim().split('|');
+    if (p.length >= 10) {
+      k12En.unshift({stage:Math.max(1,Math.min(3,parseInt(p[0],10)||1)), unit:Math.max(1,Math.min(6,parseInt(p[1],10)||1)),
+        unit_name:p[2].trim(), word:p[3].trim(), phonetic:p[4].trim(), meaning:p[5].trim(),
+        collocation:p[6].trim(), example_en:p[7].trim(), example_cn:p[8].trim(), tip:p[9].trim()});
+      added++;
+    } else if (p.length >= 5) {
+      const u = Math.max(1,Math.min(6,parseInt(p[1],10)||1));
+      k12En.unshift({stage:Math.max(1,Math.min(3,parseInt(p[0],10)||1)), unit:u, unit_name:`第${u}单元`,
+        word:p[2].trim(), phonetic:p[3].trim(), meaning:p[4].trim(), collocation:'', example_en:(p[5]||'').trim(), example_cn:'', tip:(p[6]||'').trim()});
+      added++;
+    }
+  });
+  document.getElementById('k12-e-bulk').value = '';
+  renderK12En();
+  toast(added ? `已批量导入 ${added} 个英文词条` : '格式错误，请按 | 分隔字段', !added);
+}
+async function saveK12En() {
+  const r = await api('/api/k12/english', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items:k12En})});
+  if (r.ok) toast(`已热同步 ${r.count} 个英语词条到机器人 (${r.via})`);
+  else toast('同步失败', true);
+}
+
+async function loadK12Cl(useDefaults=false) {
+  const d = await api('/api/k12/classical' + (useDefaults ? '?defaults=1' : ''));
+  k12Cl = d.items || [];
+  if (clSel >= k12Cl.length) clSel = 0;
+  renderK12Cl();
+  toast(useDefaults ? `已载入内置 ${k12Cl.length} 篇完整文言文（点击保存热同步）` : `已加载文言文 ${k12Cl.length} 篇`);
+}
+function renderK12Cl() {
+  const sf = parseInt(document.getElementById('k12-cl-st-flt').value || '0', 10);
+  const view = k12Cl.map((x, i) => ({x, i})).filter(o => !sf || o.x.stage === sf);
+  document.getElementById('k12-cl-cnt').textContent = `${view.length} / ${k12Cl.length} 篇`;
+  document.getElementById('cl-lesson-list').innerHTML = view.map(({x, i}) => `
+    <div onclick="clSel=${i};renderK12Cl()" style="cursor:pointer;background:${i===clSel?'rgba(59,130,246,.22)':'#0f172a'};border:1px solid ${i===clSel?'var(--blue)':'var(--border)'};padding:9px 11px;border-radius:10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <span class="pill">${STG_LBL[x.stage]||'小学'}</span>
+        <b>《${escHtml(x.title)}》</b> <small style="color:var(--muted)">${escHtml(x.author)} · ${(x.kps||[]).length}考点</small>
+      </div>
+      <button class="btn rose" style="padding:3px 8px" onclick="event.stopPropagation();k12Cl.splice(${i},1);if(clSel>=k12Cl.length)clSel=0;renderK12Cl()">删</button>
+    </div>`).join('');
+  const cur = k12Cl[clSel];
+  document.getElementById('cl-cur-title').textContent = cur ? `《${cur.title}》 (${cur.author||''})` : '请选择左侧篇目';
+  document.getElementById('cl-ed-bg').value = cur ? (cur.bg || '') : '';
+  document.getElementById('cl-ed-orig').value = cur ? (cur.original || '') : '';
+  document.getElementById('cl-ed-tr').value = cur ? (cur.translation || '') : '';
+  const kps = (cur && cur.kps) || [];
+  document.getElementById('cl-kp-cnt').textContent = kps.length;
+  document.getElementById('cl-kp-list').innerHTML = kps.map((k, ki) => `
+    <div style="background:#0f172a;border:1px solid var(--border);padding:8px 10px;border-radius:8px;margin-bottom:6px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:3px">
+        <span><span class="pill" style="background:rgba(245,158,11,.2);color:#fbbf24">${escHtml(k.kind)}</span> <b>${escHtml(k.term)}</b></span>
+        <button class="btn rose" style="padding:2px 8px;font-size:12px" onclick="k12Cl[${clSel}].kps.splice(${ki},1);renderK12Cl()">删</button>
+      </div>
+      <div style="font-size:13px">${escHtml(k.detail)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">考题: ${escHtml(k.quiz_q)} → <b style="color:var(--emerald)">${escHtml(k.quiz_a)}</b></div>
+    </div>`).join('');
+}
+function saveCurClFields() {
+  const cur = k12Cl[clSel];
+  if (!cur) return;
+  cur.bg = document.getElementById('cl-ed-bg').value.trim();
+  cur.original = document.getElementById('cl-ed-orig').value.trim();
+  cur.translation = document.getElementById('cl-ed-tr').value.trim();
+}
+function addClLesson() {
+  const t = document.getElementById('cl-new-title').value.trim();
+  if (!t) return toast('请填写篇名', true);
+  k12Cl.unshift({
+    stage: parseInt(document.getElementById('cl-new-st').value, 10), order: 1, title: t,
+    author: document.getElementById('cl-new-auth').value.trim() || '自定义篇目',
+    bg: '', original: '请在此填写完整原文……', translation: '请在此填写完整白话译文……', kps: [],
+  });
+  clSel = 0;
+  document.getElementById('cl-new-title').value = '';
+  document.getElementById('cl-new-auth').value = '';
+  renderK12Cl();
+}
+function addClKP() {
+  const cur = k12Cl[clSel];
+  if (!cur) return toast('请先选择左侧课文', true);
+  const term = document.getElementById('kp-term').value.trim(), det = document.getElementById('kp-det').value.trim();
+  if (!term || !det) return toast('请填写知识点词条与解析', true);
+  cur.kps = cur.kps || [];
+  cur.kps.push({
+    kind: document.getElementById('kp-kind').value, term, detail: det,
+    quiz_q: document.getElementById('kp-q').value.trim() || `《${cur.title}》中「${term}」的意思是？`,
+    quiz_a: document.getElementById('kp-a').value.trim() || det.slice(0, 16),
+  });
+  ['kp-term','kp-det','kp-q','kp-a'].forEach(id=>document.getElementById(id).value='');
+  renderK12Cl();
+}
+async function saveK12Cl() {
+  saveCurClFields();
+  const r = await api('/api/k12/classical', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items:k12Cl})});
+  if (r.ok) toast(`已热同步 ${r.count} 篇文言文及全部知识点到机器人 (${r.via})`);
+  else toast('同步失败', true);
+}
+
+let sbBooks = [], sbSel = 0;
+async function loadStorybooks(useDefaults=false) {
+  const d = await api('/api/storybooks' + (useDefaults ? '?defaults=1' : ''));
+  sbBooks = d.books || [];
+  if (sbSel >= sbBooks.length) sbSel = 0;
+  renderStorybooks();
+  toast(useDefaults ? '已载入内置 12 册绘本与睡前故事（点击保存生效）' : `已加载 ${sbBooks.length} 册绘本/故事`);
+}
+function renderStorybooks() {
+  document.getElementById('sb-cnt').textContent = sbBooks.length;
+  document.getElementById('sb-book-list').innerHTML = sbBooks.map((b, i) => `
+    <div onclick="sbSel=${i};renderStorybooks()" style="cursor:pointer;background:${i===sbSel?'rgba(59,130,246,.22)':'#0f172a'};border:1px solid ${i===sbSel?'var(--blue)':'var(--border)'};padding:10px 12px;border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <span class="pill" style="background:${b.kind==='bedtime'?'rgba(245,158,11,.2)':'rgba(16,185,129,.18)'};color:${b.kind==='bedtime'?'#fbbf24':'#34d399'}">${b.kind==='bedtime'?'睡前故事':'英语绘本'} · ${b.grade}年级</span>
+        <div style="margin-top:4px"><b>${escHtml(b.title)}</b> <small style="color:var(--muted)">${escHtml(b.cn_title)} (${(b.pages||[]).length}页)</small></div>
+      </div>
+      <button class="btn rose" style="padding:4px 8px" onclick="event.stopPropagation();sbBooks.splice(${i},1);if(sbSel>=sbBooks.length)sbSel=0;renderStorybooks()">删</button>
+    </div>`).join('');
+  const cur = sbBooks[sbSel];
+  document.getElementById('sb-cur-title').textContent = cur ? `${cur.title} (${cur.cn_title||''})` : '请选择左侧绘本';
+  document.getElementById('sb-page-list').innerHTML = cur ? (cur.pages || []).map((p, pi) => `
+    <div style="background:#0f172a;border:1px solid var(--border);padding:9px 11px;border-radius:8px;margin-bottom:7px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <small style="color:var(--cyan)">第 ${pi+1} 页 · 插画#${p.scene_id} ${p.image_file?'· 图:'+escHtml(p.image_file):''}</small>
+        <button class="btn rose" style="padding:3px 8px;font-size:12px" onclick="sbBooks[${sbSel}].pages.splice(${pi},1);renderStorybooks()">删页</button>
+      </div>
+      <div style="font-size:14px">${escHtml(p.en_text)}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${escHtml(p.cn_text)}</div>
+      ${p.vocab ? `<div style="font-size:12px;color:var(--amber);margin-top:2px">词卡: ${escHtml(p.vocab)}</div>` : ''}
+    </div>`).join('') : '';
+}
+function addStorybook() {
+  const title = document.getElementById('sb-new-title').value.trim();
+  if (!title) return toast('请填写标题', true);
+  sbBooks.unshift({
+    kind: document.getElementById('sb-new-kind').value,
+    grade: parseInt(document.getElementById('sb-new-grade').value, 10),
+    title, cn_title: document.getElementById('sb-new-cn').value.trim(),
+    pages: [{scene_id: 0, en_text: 'Hello! Let us read a fun story together.', cn_text: '你好！我们一起来读有趣的故事吧。', vocab: 'story 故事', image_file: ''}],
+  });
+  sbSel = 0;
+  document.getElementById('sb-new-title').value = '';
+  document.getElementById('sb-new-cn').value = '';
+  renderStorybooks();
+}
+function addStoryPage() {
+  const cur = sbBooks[sbSel];
+  if (!cur) return toast('请先选择左侧绘本', true);
+  const en = document.getElementById('sb-pg-en').value.trim();
+  if (!en) return toast('请填写英文正文', true);
+  cur.pages.push({
+    scene_id: parseInt(document.getElementById('sb-pg-scene').value, 10) || 0,
+    en_text: en, cn_text: document.getElementById('sb-pg-cn').value.trim(),
+    vocab: document.getElementById('sb-pg-voc').value.trim(),
+    image_file: document.getElementById('sb-pg-img').value.trim(),
+  });
+  ['sb-pg-en','sb-pg-cn','sb-pg-voc','sb-pg-img'].forEach(id=>document.getElementById(id).value='');
+  renderStorybooks();
+}
+async function uploadStoryImg() {
+  const inp = document.getElementById('sb-img-file');
+  if (!inp.files || !inp.files[0]) return toast('请先选择插图文件', true);
+  const file = inp.files[0];
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(file); });
+  toast('正在压缩并上传插图...');
+  const r = await api('/api/upload', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({kind:'storyimg', filename:file.name, b64})});
+  if (r.ok) { document.getElementById('sb-pg-img').value = r.filename || ''; inp.value = ''; toast('插图已上传: ' + (r.filename || r.path)); }
+  else toast(r.error || '插图上传失败', true);
+}
+async function saveStorybooks() {
+  const r = await api('/api/storybooks', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({books: sbBooks})});
+  if (r.ok) toast(`已热同步 ${r.count} 册绘本与睡前故事到机器人`);
+  else toast(r.error || '同步失败', true);
+}
+loadOverview();
+</script>
+</body>
+</html>

@@ -1,0 +1,664 @@
+#!/usr/bin/env python3
+"""
+智伴机器人 1X (GS705B) 一键刷机与管理工具（小智语音助手 + ZhibanOS 第三方桌面）
+支持 Windows / macOS，无第三方 Python 依赖，小白双击启动脚本即可使用。
+"""
+
+import argparse
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UPGRADE = "/var/upgrade"
+
+BINARIES = {
+    "xwebd": os.path.join(BASE_DIR, "xiaozhi-zhiban", "device", "xwebd", "prebuilt", "xwebd"),
+    "sair": os.path.join(BASE_DIR, "xiaozhi-zhiban", "device", "assistant", "prebuilt", "sair"),
+    "use_limit_exhausted.mp3": os.path.join(
+        BASE_DIR, "xiaozhi-zhiban", "device", "assistant", "resources", "use_limit_exhausted.mp3"
+    ),
+    "zhiban_ui": os.path.join(BASE_DIR, "firmware", "zhiban_ui"),
+    "mp_cli": os.path.join(BASE_DIR, "firmware", "mp_cli"),
+}
+WEBAPP_DIR = os.path.join(BASE_DIR, "firmware", "webapp")
+DEFAULTS_DIR = os.path.join(BASE_DIR, "defaults")
+
+_ADB_BIN = None
+
+
+def log(msg=""):
+    print(msg, flush=True)
+
+
+def _probe_adb(path):
+    try:
+        r = subprocess.run([path, "version"], capture_output=True, text=True, timeout=8, errors="replace")
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def find_adb():
+    global _ADB_BIN
+    if _ADB_BIN:
+        return _ADB_BIN
+    is_win = platform.system().lower().startswith("win")
+    exe = "adb.exe" if is_win else "adb"
+    candidates = [
+        os.path.join(BASE_DIR, "platform-tools", exe),
+        os.path.join(BASE_DIR, "xiaozhi-zhiban", "platform-tools", exe),
+    ]
+    in_path = shutil.which("adb")
+    if in_path:
+        candidates.append(in_path)
+    if not is_win:
+        candidates += ["/opt/homebrew/bin/adb", "/usr/local/bin/adb"]
+    for c in candidates:
+        if c and os.path.isfile(c) and _probe_adb(c):
+            _ADB_BIN = c
+            return c
+    return None
+
+
+def require_adb():
+    adb_bin = find_adb()
+    if adb_bin:
+        return adb_bin
+    log("\n[×] 未检测到可用的 ADB 工具！")
+    log("解决办法（二选一）：")
+    log("  1. 下载 Android platform-tools 解压，把里面的 adb 文件放进本刷机包的 platform-tools 文件夹")
+    log("     Windows 下载: https://dl.google.com/android/repository/platform-tools-latest-windows.zip")
+    log("     macOS   下载: https://dl.google.com/android/repository/platform-tools-latest-darwin.zip")
+    log("  2. 或将 adb 安装到系统环境变量 PATH（macOS 可执行: brew install android-platform-tools）")
+    log("  提示：Windows 7 用户请使用 platform-tools 34.0.4 及以下版本。\n")
+    return None
+
+
+def adb(args, serial=None, timeout=45):
+    adb_bin = require_adb()
+    if not adb_bin:
+        return -1, "adb not found"
+    cmd = [adb_bin]
+    if serial:
+        cmd += ["-s", serial]
+    cmd += args
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, errors="replace")
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except subprocess.TimeoutExpired:
+        return -1, "adb timeout"
+    except Exception as e:
+        return -1, str(e)
+
+
+def adb_shell(cmd, serial=None, timeout=30):
+    return adb(["shell", cmd], serial=serial, timeout=timeout)
+
+
+def adb_push_retry(local_path, remote_path, serial, timeout=90, retries=3):
+    out = ""
+    for i in range(retries):
+        code, out = adb(["push", local_path, remote_path], serial=serial, timeout=timeout)
+        if code == 0:
+            return True, ""
+        if i < retries - 1:
+            time.sleep(1)
+    return False, out.strip()
+
+
+def list_adb_devices():
+    code, out = adb(["devices"], timeout=15)
+    if code != 0:
+        return []
+    res = []
+    for line in out.splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "device":
+            res.append(parts[0])
+    return res
+
+
+def get_device_mac(serial):
+    _, out = adb_shell(
+        "cat /sys/class/net/wlan0/address 2>/dev/null || "
+        "ifconfig wlan0 2>/dev/null | awk '/HWaddr/{print $5}'",
+        serial=serial,
+    )
+    for line in out.splitlines():
+        s = line.strip().lower()
+        if re.match(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$", s):
+            return s
+    return serial
+
+
+def get_device_ip(serial):
+    _, out = adb_shell(
+        "ifconfig wlan0 2>/dev/null | grep 'inet addr' | awk '{print $2}' | cut -d: -f2",
+        serial=serial,
+    )
+    return out.strip().splitlines()[0].strip() if out.strip() else ""
+
+
+def pick_single_device():
+    if not require_adb():
+        return None
+    devs = list_adb_devices()
+    if not devs:
+        log("\n[×] 未检测到智伴机器人！请按以下清单检查：")
+        log("  1. 机器人已开机（屏幕点亮）并用【支持数据传输】的 Micro-USB 线连上电脑（纯充电线不行）")
+        log("  2. 尝试更换电脑背后的 USB 2.0 接口，或重新拔插数据线")
+        log("  3. 若仍未识别，可先关闭其他手机助手软件，重新运行本工具自动重启 ADB 服务")
+        adb(["kill-server"], timeout=10)
+        adb(["start-server"], timeout=15)
+        devs = list_adb_devices()
+    if not devs:
+        return None
+    if len(devs) > 1 and len(set(devs)) < len(devs):
+        log("[!] 检测到多台智伴 1X 共用同一 ADB 序列号，请一次只插 1 台机器人！")
+        return None
+    return devs[0]
+
+
+RUN_UI_SH = """#!/bin/sh
+# ZhibanOS 自定义桌面启动脚本（不暂停原厂 launcher，避免 60 秒硬件看门狗复位）
+killall mp_cli zhiban_ui 2>/dev/null
+echo 0 > /sys/class/backlight/owl_backlight/bl_power 2>/dev/null
+echo 600 > /sys/class/backlight/owl_backlight/brightness 2>/dev/null
+/var/upgrade/zhiban_ui > /tmp/zhiban_ui.log 2>&1
+killall mp_cli 2>/dev/null
+"""
+
+BOOT_UI_SH = """#!/bin/sh
+i=0
+while [ $i -lt 30 ]; do
+    if grep -q 'goodix-ts' /proc/bus/input/devices 2>/dev/null && [ -n "$(pidof launcher)" ]; then
+        break
+    fi
+    sleep 1
+    i=$((i + 1))
+done
+sleep 3
+exec /var/upgrade/run_ui.sh
+"""
+
+TEST_SH = """#!/bin/sh
+# 智伴 1X 统一开机自启（telnetd + 小智 xwebd + 预置WiFi兜底 + ZhibanOS 桌面）
+busybox telnetd -p 23 -l /bin/sh
+
+if [ -x /var/upgrade/xwebd ]; then
+    cd /var/upgrade && ./xwebd -d
+fi
+
+if [ -x /var/upgrade/boot_watchdog.sh ]; then
+    /var/upgrade/boot_watchdog.sh
+fi
+
+if [ -x /var/upgrade/prewifi.sh ]; then
+    /var/upgrade/prewifi.sh </dev/null >/dev/null 2>&1 &
+fi
+
+if [ -x /var/upgrade/boot_ui.sh ]; then
+    /var/upgrade/boot_ui.sh </dev/null >/dev/null 2>&1 &
+fi
+"""
+
+BOOT_WATCHDOG_SH = """#!/bin/sh
+# 禁用短命自动回退，防止正常重启调试时误清 test.sh / sair / xwebd
+touch /var/upgrade/.boot_alive_marker 2>/dev/null
+exit 0
+"""
+
+
+PREWIFI_SH = r"""#!/bin/sh
+# 仅在机器未连上任何已保存 WiFi 时，自动连入预置 WiFi（不干扰原厂已配好的网络）
+CONF=/var/upgrade/prewifi.conf
+[ -f "$CONF" ] || exit 0
+. "$CONF"
+[ -n "$PREWIFI_SSID" ] || exit 0
+
+w=0
+while [ $w -lt 30 ]; do
+    [ -S /var/run/wpa_supplicant/wlan0 ] && break
+    sleep 1
+    w=$((w + 1))
+done
+[ -S /var/run/wpa_supplicant/wlan0 ] || exit 0
+
+i=0
+while [ $i -lt 12 ]; do
+    if ifconfig wlan0 2>/dev/null | grep -q 'inet addr:'; then
+        exit 0
+    fi
+    sleep 1
+    i=$((i + 1))
+done
+
+nid=$(wpa_cli -i wlan0 add_network 2>/dev/null | tail -n 1)
+if [ -n "$nid" ]; then
+    wpa_cli -i wlan0 set_network "$nid" ssid "\"$PREWIFI_SSID\"" >/dev/null 2>&1
+    if [ -n "$PREWIFI_PSK" ]; then
+        wpa_cli -i wlan0 set_network "$nid" psk "\"$PREWIFI_PSK\"" >/dev/null 2>&1
+    else
+        wpa_cli -i wlan0 set_network "$nid" key_mgmt NONE >/dev/null 2>&1
+    fi
+    wpa_cli -i wlan0 set_network "$nid" scan_ssid 1 >/dev/null 2>&1
+    wpa_cli -i wlan0 enable_network "$nid" >/dev/null 2>&1
+    wpa_cli -i wlan0 select_network "$nid" >/dev/null 2>&1
+    j=0
+    while [ $j -lt 10 ]; do
+        if wpa_cli -i wlan0 status 2>/dev/null | grep -q 'wpa_state=COMPLETED'; then
+            break
+        fi
+        sleep 1
+        j=$((j + 1))
+    done
+    if ! ifconfig wlan0 2>/dev/null | grep -q 'inet addr:'; then
+        udhcpc -i wlan0 -n -q >/dev/null 2>&1
+    fi
+fi
+"""
+
+
+def push_text_file(content, remote_path, serial):
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", delete=False) as tf:
+        tf.write(content)
+        tmp = tf.name
+    try:
+        return adb_push_retry(tmp, remote_path, serial, timeout=20)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def _sh_quote(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def write_wifi_conf(serial, ssid, psk):
+    content = f"PREWIFI_SSID={_sh_quote(ssid)}\nPREWIFI_PSK={_sh_quote(psk)}\n"
+    ok, err = push_text_file(content, f"{UPGRADE}/prewifi.conf", serial)
+    if not ok:
+        return False, f"写入 WiFi 配置失败: {err}"
+    adb_shell(f"chmod 600 {UPGRADE}/prewifi.conf && sync", serial=serial)
+    return True, "OK"
+
+
+def push_tts_cache(serial, tag=""):
+    tts_dir = os.path.join(DEFAULTS_DIR, "udisk", "tts_cache")
+    if not os.path.isdir(tts_dir):
+        return 0
+    files = sorted(f for f in os.listdir(tts_dir) if f != ".DS_Store" and os.path.isfile(os.path.join(tts_dir, f)))
+    if not files:
+        return 0
+    adb_shell("mkdir -p /mnt/udisk/tts_cache", serial=serial)
+    fd, tar_path = tempfile.mkstemp(suffix=".tar")
+    os.close(fd)
+    try:
+        with tarfile.open(tar_path, "w") as tf:
+            for fname in files:
+                tf.add(os.path.join(tts_dir, fname), arcname=fname)
+        ok, err = adb_push_retry(tar_path, "/tmp/zhiban_tts_cache.tar", serial, timeout=120)
+        if not ok:
+            log(f"{tag} [!] 推送离线绘本音频缓存失败: {err}")
+            return 0
+        adb_shell("tar -xf /tmp/zhiban_tts_cache.tar -C /mnt/udisk/tts_cache && rm -f /tmp/zhiban_tts_cache.tar", serial=serial, timeout=60)
+        log(f"{tag} 离线绘本音频缓存已写入（共 {len(files)} 个 MP3）")
+        return len(files)
+    finally:
+        if os.path.exists(tar_path):
+            os.unlink(tar_path)
+
+
+def push_defaults(serial, tag):
+    adb_shell(
+        "mkdir -p /mnt/udisk/books /mnt/udisk/videos /mnt/udisk/photos /mnt/udisk/music /mnt/udisk/tts_cache",
+        serial=serial,
+    )
+    cfg_dir = os.path.join(DEFAULTS_DIR, "upgrade_cfg")
+    if os.path.isdir(cfg_dir):
+        for fname in sorted(os.listdir(cfg_dir)):
+            lp = os.path.join(cfg_dir, fname)
+            if os.path.isfile(lp):
+                adb_push_retry(lp, f"{UPGRADE}/{fname}", serial, timeout=20)
+
+    udisk_dir = os.path.join(DEFAULTS_DIR, "udisk")
+    pushed = 0
+    if os.path.isdir(udisk_dir):
+        for root, dirs, files in os.walk(udisk_dir):
+            if "tts_cache" in dirs:
+                dirs.remove("tts_cache")
+            for fname in sorted(files):
+                if fname == ".DS_Store":
+                    continue
+                lp = os.path.join(root, fname)
+                rel = os.path.relpath(lp, udisk_dir).replace("\\", "/")
+                rpath = f"/mnt/udisk/{rel}"
+                rdir = os.path.dirname(rpath)
+                if rdir and rdir != "/mnt/udisk":
+                    adb_shell(f"mkdir -p '{rdir}'", serial=serial)
+                if adb_push_retry(lp, rpath, serial, timeout=60)[0]:
+                    pushed += 1
+    pushed += push_tts_cache(serial, tag)
+    log(f"{tag} 4/5 默认内容与 K12 题库已写入（共 {pushed} 个文件）")
+
+
+def flash_one(serial, wifi_ssid=None, wifi_psk="", keep_identity=False, no_reboot=False):
+    t0 = time.time()
+    mac = get_device_mac(serial)
+    tag = f"[{mac}]"
+    log(f"\n{tag} 开始完整刷机（小智语音助手 + ZhibanOS 第三方桌面）...")
+
+    _, wr = adb_shell(f"mkdir -p {UPGRADE}/webapp && test -w {UPGRADE} && echo WR_OK", serial=serial)
+    if "WR_OK" not in wr:
+        return False, "/var/upgrade 不可写或 ADB 异常"
+
+    adb_shell("killall mp_cli zhiban_ui 2>/dev/null", serial=serial)
+
+    for name, lpath in BINARIES.items():
+        if not os.path.isfile(lpath):
+            return False, f"刷机包缺少文件: {lpath}"
+        ok, err = adb_push_retry(lpath, f"{UPGRADE}/{name}.tmp", serial, timeout=90)
+        if not ok:
+            return False, f"推送 {name} 失败: {err}"
+
+    adb_shell(
+        f"mv -f {UPGRADE}/xwebd.tmp {UPGRADE}/xwebd; "
+        f"mv -f {UPGRADE}/sair.tmp {UPGRADE}/sair; "
+        f"mv -f {UPGRADE}/use_limit_exhausted.mp3.tmp {UPGRADE}/use_limit_exhausted.mp3; "
+        f"mv -f {UPGRADE}/zhiban_ui.tmp {UPGRADE}/zhiban_ui; "
+        f"mv -f {UPGRADE}/mp_cli.tmp {UPGRADE}/mp_cli; "
+        f"chmod 755 {UPGRADE}/xwebd {UPGRADE}/sair {UPGRADE}/zhiban_ui {UPGRADE}/mp_cli",
+        serial=serial,
+    )
+    for wname in ("index.html", "manifest.json"):
+        wp = os.path.join(WEBAPP_DIR, wname)
+        if os.path.isfile(wp):
+            ok, err = adb_push_retry(wp, f"{UPGRADE}/webapp/{wname}", serial, timeout=30)
+            if not ok:
+                return False, f"推送 webapp/{wname} 失败: {err}"
+    log(f"{tag} 1/5 核心程序已推送 (xwebd + sair + zhiban_ui + mp_cli + 手机直连后台)")
+
+    scripts = {
+        "run_ui.sh": RUN_UI_SH,
+        "boot_ui.sh": BOOT_UI_SH,
+        "test.sh": TEST_SH,
+        "boot_watchdog.sh": BOOT_WATCHDOG_SH,
+        "prewifi.sh": PREWIFI_SH,
+    }
+    for fname, content in scripts.items():
+        ok, err = push_text_file(content, f"{UPGRADE}/{fname}", serial)
+        if not ok:
+            return False, f"推送 {fname} 失败: {err}"
+
+    clean_cmd = (
+        f"chmod 755 {UPGRADE}/run_ui.sh {UPGRADE}/boot_ui.sh {UPGRADE}/test.sh "
+        f"{UPGRADE}/boot_watchdog.sh {UPGRADE}/prewifi.sh; "
+        f"touch {UPGRADE}/.boot_alive_marker; echo 0 > {UPGRADE}/.boot_crash_count; "
+        f"rm -f {UPGRADE}/xiaozhi.log {UPGRADE}/xwebd.log {UPGRADE}/crash.log {UPGRADE}/sair.pid"
+    )
+    if not keep_identity:
+        clean_cmd += f" {UPGRADE}/.client_id {UPGRADE}/.ws_config {UPGRADE}/.mcp_endpoint"
+    adb_shell(clean_cmd, serial=serial)
+    log(f"{tag} 2/5 开机自启脚本已写入" + ("（已保留旧小智身份）" if keep_identity else "（将生成本机独立小智身份）"))
+
+    if wifi_ssid:
+        ok, err = write_wifi_conf(serial, wifi_ssid, wifi_psk)
+        if not ok:
+            return False, err
+        log(f"{tag} 3/5 已写入预置 WiFi 兜底配置: {wifi_ssid}")
+    else:
+        log(f"{tag} 3/5 未设置预置 WiFi（将沿用机器人原厂已连接的 WiFi）")
+
+    push_defaults(serial, tag)
+
+    _, test_out = adb_shell(f"{UPGRADE}/zhiban_ui --test", serial=serial, timeout=30)
+    if "SELF_TEST: PASS" not in test_out:
+        return False, f"zhiban_ui 自检未通过: {test_out.strip()[-160:]}"
+
+    if no_reboot:
+        adb_shell("sync", serial=serial)
+        log(f"{tag} 5/5 自检 PASS，已完成刷写（未自动重启，耗时 {time.time() - t0:.1f}s）")
+    else:
+        adb_shell("sync && reboot", serial=serial, timeout=10)
+        log(f"{tag} 5/5 自检 PASS！机器人正在重启（耗时 {time.time() - t0:.1f}s）")
+        log("    提示：重启后约 25 秒进入 ZhibanOS 新桌面，刚开机前 25 秒为触屏防误触保护期。")
+    return True, "OK"
+
+
+def update_ui_only(serial):
+    mac = get_device_mac(serial)
+    log(f"\n[{mac}] 仅更新 ZhibanOS 桌面与手机直连后台（保留小智配置与个人数据）...")
+    adb_shell("killall mp_cli zhiban_ui 2>/dev/null; mkdir -p /var/upgrade/webapp", serial=serial)
+    for name in ("zhiban_ui", "mp_cli"):
+        ok, err = adb_push_retry(BINARIES[name], f"{UPGRADE}/{name}.tmp", serial, timeout=90)
+        if not ok:
+            return False, f"推送 {name} 失败: {err}"
+    adb_shell(
+        f"mv -f {UPGRADE}/zhiban_ui.tmp {UPGRADE}/zhiban_ui; "
+        f"mv -f {UPGRADE}/mp_cli.tmp {UPGRADE}/mp_cli; "
+        f"chmod 755 {UPGRADE}/zhiban_ui {UPGRADE}/mp_cli",
+        serial=serial,
+    )
+    for wname in ("index.html", "manifest.json"):
+        wp = os.path.join(WEBAPP_DIR, wname)
+        if os.path.isfile(wp):
+            adb_push_retry(wp, f"{UPGRADE}/webapp/{wname}", serial, timeout=30)
+    for fname, content in (("run_ui.sh", RUN_UI_SH), ("boot_ui.sh", BOOT_UI_SH), ("test.sh", TEST_SH)):
+        push_text_file(content, f"{UPGRADE}/{fname}", serial)
+    adb_shell(f"chmod 755 {UPGRADE}/run_ui.sh {UPGRADE}/boot_ui.sh {UPGRADE}/test.sh", serial=serial)
+    push_tts_cache(serial, f"[{mac}]")
+    _, test_out = adb_shell(f"{UPGRADE}/zhiban_ui --test", serial=serial, timeout=30)
+    if "SELF_TEST: PASS" not in test_out:
+        return False, f"自检未通过: {test_out.strip()[-160:]}"
+    adb_shell("sync && reboot", serial=serial, timeout=10)
+    log(f"[{mac}] 更新完成，机器人正在重启！")
+    return True, "OK"
+
+
+def inspect_one(serial):
+    import json
+
+    mac = get_device_mac(serial)
+    ip = get_device_ip(serial) or "未连网（请先给机器人连上 2.4G WiFi）"
+    _, pids = adb_shell("echo ui=$(pidof zhiban_ui) sair=$(pidof sair) xwebd=$(pidof xwebd)", serial=serial)
+    _, status_raw = adb_shell("cat /tmp/sair_status.json 2>/dev/null", serial=serial)
+    code_val, state_val, activated = "--", "--", "--"
+    try:
+        st = json.loads(status_raw.strip())
+        code_val = st.get("activation_code") or "--"
+        state_val = st.get("state") or "--"
+        activated = str(st.get("activated", "--"))
+    except Exception:
+        pass
+
+    log(f"\n================ 设备信息 [{mac}] ================")
+    log(f"  局域网 IP       : {ip}")
+    if "." in ip:
+        log(f"  手机免安装后台  : http://{ip}:9002")
+        log(f"  小智设备端接口  : http://{ip}:8080")
+    log(f"  运行中的核心进程: {pids.strip()}")
+    log(f"  小智运行状态    : {state_val} | 已激活={activated}")
+    log(f"  小智 6 位激活码 : {code_val}")
+    if code_val == "--" and activated != "True":
+        log("  提示：若激活码暂为 --，请确认机器人已连上 WiFi，等待 15 秒后喊「小班小班」或重试查询。")
+    log("===================================================")
+    return mac
+
+
+def restore_factory(serial):
+    mac = get_device_mac(serial)
+    log(f"\n[{mac}] 正在一键卸载小智与 ZhibanOS，恢复原厂系统...")
+    adb_shell("killall mp_cli zhiban_ui xwebd 2>/dev/null", serial=serial)
+    adb_shell(
+        f"rm -rf {UPGRADE}/zhiban_ui {UPGRADE}/mp_cli {UPGRADE}/webapp "
+        f"{UPGRADE}/run_ui.sh {UPGRADE}/boot_ui.sh {UPGRADE}/prewifi.sh {UPGRADE}/prewifi.conf "
+        f"{UPGRADE}/xwebd {UPGRADE}/sair {UPGRADE}/sair_backup {UPGRADE}/test.sh "
+        f"{UPGRADE}/boot_watchdog.sh {UPGRADE}/xwplug-* {UPGRADE}/.client_id {UPGRADE}/.ws_config "
+        f"{UPGRADE}/.mcp_endpoint {UPGRADE}/xiaozhi.log {UPGRADE}/xwebd.log; sync && reboot",
+        serial=serial,
+        timeout=15,
+    )
+    log(f"[{mac}] 已清除第三方文件并触发重启，约 20 秒后恢复原厂智伴系统！")
+    return True
+
+
+def run_watch_flash(wifi_ssid=None, wifi_psk=""):
+    if not require_adb():
+        return
+    flashed = set()
+    log("\n=== 进入流水线连刷模式（按 Ctrl+C 退出）===")
+    log("插上 1 台已开机的机器人将自动开始刷机，刷完提示拔线换下一台（按 MAC 自动去重）。")
+    try:
+        while True:
+            devs = list_adb_devices()
+            if len(devs) > 1 and len(set(devs)) < len(devs):
+                log("[!] 检测到多台设备共享相同 ADB 序列号，请每次只插 1 台！")
+                time.sleep(2)
+                continue
+            for serial in devs:
+                mac = get_device_mac(serial)
+                if mac in flashed:
+                    continue
+                ok, msg = flash_one(serial, wifi_ssid=wifi_ssid, wifi_psk=wifi_psk)
+                if ok:
+                    flashed.add(mac)
+                    log(f">>> 已累计完成 {len(flashed)} 台！可拔线换下一台。")
+                else:
+                    log(f"[×] 刷机失败: {msg}")
+                    time.sleep(2)
+            time.sleep(1.5)
+    except KeyboardInterrupt:
+        log(f"\n已退出连刷模式，本次共完成 {len(flashed)} 台。")
+
+
+def prompt_wifi_optional():
+    ans = input("是否同时写入预置 WiFi 兜底配置？(仅支持 2.4G WiFi，回车跳过 / 输入 y 配置): ").strip().lower()
+    if ans != "y":
+        return None, ""
+    ssid = input("  请输入 2.4G WiFi 名称 (SSID): ").strip()
+    if not ssid:
+        return None, ""
+    psk = input("  请输入 WiFi 密码 (无密码直接回车): ").strip()
+    return ssid, psk
+
+
+def interactive_menu():
+    log("============================================================")
+    log("   智伴机器人 1X (GS705B) 一键刷机工具")
+    log("   集成：小智 AI 语音助手 + ZhibanOS v4.0 桌面（由@李明殊 定制开发）+ 手机直连后台")
+    log("============================================================")
+    while True:
+        log("\n请选择操作（输入数字后按回车）：")
+        log("  [1] 一键完整刷机（推荐：首次刷机 / 完整重装）")
+        log("  [2] 查看设备 IP、手机直连地址(:9002) 与小智 6 位激活码")
+        log("  [3] 给机器人写入/修改 2.4G WiFi 兜底配置")
+        log("  [4] 仅升级 ZhibanOS 桌面（保留已绑定的小智账号与数据）")
+        log("  [5] 多台流水线连刷模式（插一台自动刷一台）")
+        log("  [6] 一键恢复原厂智伴系统（彻底卸载小智与第三方桌面）")
+        log("  [0] 退出")
+        choice = input("\n请输入选项 [0-6]: ").strip()
+
+        if choice == "0":
+            break
+        elif choice == "1":
+            serial = pick_single_device()
+            if not serial:
+                continue
+            ssid, psk = prompt_wifi_optional()
+            ok, msg = flash_one(serial, wifi_ssid=ssid, wifi_psk=psk)
+            if not ok:
+                log(f"\n[×] 刷机失败: {msg}")
+        elif choice == "2":
+            serial = pick_single_device()
+            if serial:
+                inspect_one(serial)
+        elif choice == "3":
+            serial = pick_single_device()
+            if not serial:
+                continue
+            ssid = input("请输入 2.4G WiFi 名称 (SSID): ").strip()
+            if not ssid:
+                log("已取消。")
+                continue
+            psk = input("请输入 WiFi 密码 (无密码直接回车): ").strip()
+            ok, msg = write_wifi_conf(serial, ssid, psk)
+            if ok:
+                log(f"[✓] 已写入预置 WiFi ({ssid})。是否立即重启机器人使其生效？(y/N)")
+                if input().strip().lower() == "y":
+                    adb_shell("reboot", serial=serial, timeout=10)
+            else:
+                log(f"[×] {msg}")
+        elif choice == "4":
+            serial = pick_single_device()
+            if serial:
+                ok, msg = update_ui_only(serial)
+                if not ok:
+                    log(f"[×] 更新失败: {msg}")
+        elif choice == "5":
+            ssid, psk = prompt_wifi_optional()
+            run_watch_flash(wifi_ssid=ssid, wifi_psk=psk)
+        elif choice == "6":
+            serial = pick_single_device()
+            if not serial:
+                continue
+            if input("确认卸载小智和第三方桌面并恢复原厂？输入 YES 确认: ").strip() == "YES":
+                restore_factory(serial)
+            else:
+                log("已取消。")
+        else:
+            log("无效选项，请输入 0 到 6 之间的数字。")
+
+
+def main():
+    p = argparse.ArgumentParser(description="智伴 1X (GS705B) 小智 + ZhibanOS 一键刷机工具")
+    p.add_argument("cmd", nargs="?", default="menu",
+                   choices=["menu", "flash", "codes", "ui-only", "watch", "restore"],
+                   help="运行模式（默认进入中文交互菜单）")
+    p.add_argument("--ssid", help="可选：写入预置 2.4G WiFi 名称")
+    p.add_argument("--psk", default="", help="可选：写入预置 2.4G WiFi 密码")
+    p.add_argument("--keep-identity", action="store_true", help="刷机时保留原小智身份(.client_id)")
+    p.add_argument("--no-reboot", action="store_true", help="刷完后不自动重启")
+    args = p.parse_args()
+
+    if args.cmd == "menu":
+        interactive_menu()
+    elif args.cmd == "flash":
+        serial = pick_single_device()
+        if not serial:
+            sys.exit(1)
+        ok, msg = flash_one(serial, wifi_ssid=args.ssid, wifi_psk=args.psk,
+                            keep_identity=args.keep_identity, no_reboot=args.no_reboot)
+        if not ok:
+            log(f"[×] 刷机失败: {msg}")
+            sys.exit(1)
+    elif args.cmd == "codes":
+        serial = pick_single_device()
+        if not serial:
+            sys.exit(1)
+        inspect_one(serial)
+    elif args.cmd == "ui-only":
+        serial = pick_single_device()
+        if not serial:
+            sys.exit(1)
+        ok, msg = update_ui_only(serial)
+        if not ok:
+            log(f"[×] 更新失败: {msg}")
+            sys.exit(1)
+    elif args.cmd == "watch":
+        run_watch_flash(wifi_ssid=args.ssid, wifi_psk=args.psk)
+    elif args.cmd == "restore":
+        serial = pick_single_device()
+        if not serial:
+            sys.exit(1)
+        restore_factory(serial)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,19 @@
+{
+  "name": "zhiban-app",
+  "version": "1.0.0",
+  "description": "智伴机器人手机控制与配置 App（免电脑直连，支持 PWA 与 Capacitor Android/iOS 原生打包）",
+  "scripts": {
+    "dev": "python3 serve.py",
+    "cap:init": "npx cap sync",
+    "cap:android": "npx cap add android && npx cap sync android && npx cap open android",
+    "cap:ios": "npx cap add ios && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  }
+}

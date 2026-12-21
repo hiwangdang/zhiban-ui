@@ -1,0 +1,301 @@
+# stage|unit|unit_name|word|phonetic|meaning|collocation|example_en|example_cn|tip
+1|1|校园与学习|school|/sku:l/|n. 学校；上学|go to school; primary school|We walk to school together every morning.|我们每天早晨一起步行去上学。|sch+ool，像两扇圆窗的教室
+1|1|校园与学习|teacher|/'ti:tshe/|n. 教师；老师|head teacher; English teacher|Our teacher explains every question kindly.|我们的老师总是耐心地讲解每道题。|teach(教)+er(人) -> 教书的人
+1|1|校园与学习|classmate|/'kla:smeit/|n. 同班同学|desk classmate; help classmates|My classmate lent me a clean eraser.|我的同班同学借给我一块干净橡皮。|合成词：class(班级)+mate(伙伴)
+1|1|校园与学习|homework|/'heumwe:k/|n. 家庭作业|do homework; finish homework|I finish my homework before dinner.|我在晚饭前完成家庭作业。|合成词：home(家)+work(功课)，不可数
+1|1|校园与学习|library|/'laibreri/|n. 图书馆|school library; borrow books|Keep quiet when reading in the library.|在图书馆看书时要保持安静。|词根 libr=书，藏书之所
+1|1|校园与学习|notebook|/'neutbuk/|n. 笔记本|write in a notebook; math notebook|She writes new words in her notebook.|她把生词工整地记在笔记本里。|note(笔记)+book(本子)
+1|1|校园与学习|subject|/'sabdjikt/|n. 学科；科目|favorite subject; school subjects|Science is my favorite school subject.|科学是我最喜欢的学校科目。|sub(在下面)+ject(扔) -> 摆在面前的课题
+1|1|校园与学习|science|/'saiens/|n. 科学；理科|science lab; natural science|Science helps us understand nature.|科学帮助我们认识大自然。|词根 sci=知道，探索规律的学问
+1|1|校园与学习|question|/'kwestshn/|n. 问题；疑问|ask a question; answer a question|Never be shy to ask a good question.|提出好问题永远不要害羞。|词根 quest=寻找、询问
+1|1|校园与学习|answer|/'a:nse/|n. 回答；答案 v. 回答|right answer; answer the phone|Please check your answer carefully.|请仔细检查你的答案。|注意字母 w 不发音
+1|1|校园与学习|practice|/'praektis/|v./n. 练习；实践|practice reading; daily practice|Daily practice makes your English smooth.|每天练习能让你的英语更流畅。|名言 Practice makes perfect 熟能生巧
+1|1|校园与学习|listen|/'lisn/|v. 听；倾听|listen to music; listen carefully|Listen carefully when others are speaking.|别人说话时要认真倾听。|注意字母 t 不发音，搭配 listen to
+1|1|校园与学习|spell|/spel/|v. 拼写|spell a word; spelling bee|Can you spell the word elephant?|你能拼出大象这个单词吗？|过去式 spelled / spelt
+1|1|校园与学习|dictionary|/'dikshneri/|n. 词典；字典|look up in a dictionary|Use a dictionary when you meet new words.|遇到生词时可以查一查词典。|词根 dict=说话、词句
+1|1|校园与学习|knowledge|/'nolidj/|n. 知识；学问|gain knowledge; rich knowledge|Books open the door to rich knowledge.|书籍为我们打开通往知识的大门。|know(知道)+ledge，不可数名词
+1|1|校园与学习|blackboard|/'blaekbo:d/|n. 黑板|clean the blackboard; on the blackboard|The teacher wrote a poem on the blackboard.|老师在黑板上写了一首诗。|black(黑)+board(板)
+1|1|校园与学习|playground|/'pleigraund/|n. 操场；游乐场|on the playground; school playground|Children run and laugh on the sunny playground.|孩子们在阳光明媚的操场上奔跑欢笑。|play(玩耍)+ground(场地)
+1|2|家庭与生活|morning|/'mo:ning/|n. 早晨；上午|good morning; early morning|Fresh air makes the morning feel great.|清新的空气让早晨格外舒爽。|早中晚 morning / afternoon / evening
+1|2|家庭与生活|breakfast|/'brekfest/|n. 早餐；早饭|have breakfast; healthy breakfast|We have milk and eggs for breakfast.|我们早餐喝牛奶吃鸡蛋。|break(打破)+fast(禁食) -> 早餐
+1|2|家庭与生活|family|/'faemeli/|n. 家庭；家人|warm family; family tree|My family eats dinner together on Sundays.|我们一家人周日会一起吃晚饭。|复数 families，常记 Father And Mother I Love You
+1|2|家庭与生活|parent|/'peerent/|n. 父亲或母亲|parents' meeting; love parents|Always tell your parents where you go.|出门去哪儿一定要告诉父母。|常用复数 parents 表示父母双亲
+1|2|家庭与生活|kitchen|/'kitshin/|n. 厨房|in the kitchen; clean kitchen|Grandma is making soup in the kitchen.|奶奶正在厨房里熬汤。|区分 chicken(小鸡) 与 kitchen(厨房)
+1|2|家庭与生活|bedroom|/'bedru:m/|n. 卧室|tidy the bedroom; clean bedroom|Keep your bedroom bright and tidy.|保持你的卧室明亮整洁。|bed(床)+room(房间)
+1|2|家庭与生活|dinner|/'dine/|n. 晚餐；正餐|cook dinner; after dinner|After dinner we take a walk in the park.|晚饭后我们去公园散步。|三餐前通常不加冠词 have dinner
+1|2|家庭与生活|blanket|/'blaengkit/|n. 毯子；毛毯|warm blanket; fold a blanket|Cover yourself with a warm blanket.|盖上一条暖和的毛毯吧。|记忆：blank(空白)+et -> 洁白小毯
+1|2|家庭与生活|neighbor|/'neibe/|n. 邻居|friendly neighbor; next-door neighbor|Our neighbor shared fresh apples with us.|邻居和我们分享了新鲜苹果。|英式拼写 neighbour
+1|2|家庭与生活|weekend|/'wi:kend/|n. 周末|on the weekend; weekend plan|What is your plan for this weekend?|你这个周末有什么计划？|week(周)+end(末尾)
+1|2|家庭与生活|holiday|/'holidei/|n. 假期；节日|summer holiday; national holiday|We visit grandparents during the holiday.|假期里我们去看望爷爷奶奶。|源自 holy(神圣的)+day(日子)
+1|2|家庭与生活|birthday|/'be:thdei/|n. 生日|birthday cake; happy birthday|She made a wish on her ninth birthday.|她在九岁生日时许下了一个愿望。|birth(出生)+day(日子)
+1|2|家庭与生活|present|/'preznt/|n. 礼物 adj. 现在的|birthday present; at present|He wrapped a storybook as a present.|他包了一本绘本当作礼物。|一词多义：礼物 / 现在的 / 出席的
+1|2|家庭与生活|invite|/in'vait/|v. 邀请|invite friends; invitation card|Let us invite Tom to our reading club.|我们邀请汤姆加入读书会吧。|名词 invitation(邀请函)
+1|2|家庭与生活|welcome|/'welkem/|v./int. 欢迎|welcome home; You're welcome|Welcome to our bright new classroom!|欢迎来到我们明亮的新教室！|well(好)+come(来) -> 来得好，欢迎
+1|2|家庭与生活|comfortable|/'kamftebl/|adj. 舒适的；自在的|comfortable chair; feel comfortable|This soft chair feels very comfortable.|这张软椅子坐起来非常舒服。|comfort(安慰、舒适)+able
+1|3|自然与天气|weather|/'wede/|n. 天气；气象|fine weather; weather report|Check the weather before riding your bike.|骑车出门前先看看天气预报。|注意区分 whether(是否)
+1|3|自然与天气|sunshine|/'sanshain/|n. 阳光；晴朗|warm sunshine; bright sunshine|Warm sunshine fills the little garden.|温暖的阳光洒满小花园。|sun(太阳)+shine(照耀)
+1|3|自然与天气|rainbow|/'reinbeu/|n. 彩虹|colorful rainbow; after the rain|A seven-color rainbow arched over the hill.|一道七色彩虹架在山丘上空。|rain(雨)+bow(弓) -> 雨后的弓
+1|3|自然与天气|mountain|/'mauntin/|n. 山；高山|climb a mountain; high mountain|Snow still covers the top of the mountain.|白雪依然覆盖着高山之巅。|mount(山峰)+ain，对比 hill(小山)
+1|3|自然与天气|river|/'rive/|n. 河流；江|long river; across the river|Clear water flows down the winding river.|清澈的河水顺着蜿蜒的河流淌。|长江 the Yangtze River，黄河 the Yellow River
+1|3|自然与天气|forest|/'forist/|n. 森林；林区|green forest; protect the forest|Many birds build nests in the deep forest.|许多小鸟在茂密的森林里筑巢。|注意与 woods(小树林) 区分大小
+1|3|自然与天气|island|/'ailend/|n. 岛；岛屿|sunny island; small island|The little boat reached a green island.|小帆船抵达了一座绿色小岛。|注意字母 s 不发音
+1|3|自然与天气|ocean|/'eushen/|n. 海洋；大洋|blue ocean; Pacific Ocean|Blue whales swim across the deep ocean.|蓝鲸在深邃的大洋中畅游。|四大洋比 sea(海) 更辽阔
+1|3|自然与天气|season|/'si:zn/|n. 季节|four seasons; spring season|Each season brings its own special beauty.|每个季节都有自己独特的美。|春夏秋冬 spring/summer/autumn/winter
+1|3|自然与天气|autumn|/'o:tem/|n. 秋天；秋季|golden autumn; autumn leaves|Red leaves fall softly in golden autumn.|金秋时节红叶轻轻飘落。|美式常用 fall，注意词尾 n 不发音
+1|3|自然与天气|snowflake|/'sneufleik/|n. 雪花|white snowflake; catch snowflakes|No two snowflakes look completely the same.|世界上没有两片完全相同的雪花。|snow(雪)+flake(薄片)
+1|3|自然与天气|breeze|/bri:z/|n. 微风；和风|cool breeze; gentle breeze|A cool breeze blows across the lake.|一阵凉爽的微风拂过湖面。|比 wind(风) 更轻柔宜人
+1|3|自然与天气|shadow|/'shaedeu/|n. 影子；阴影|long shadow; under the shadow|My shadow grows longer in the late afternoon.|傍晚时我的影子拉得长长的。|记忆：shade(树荫) 的同源词
+1|3|自然与天气|planet|/'plaenit/|n. 行星|blue planet; solar system planets|Earth is the third planet from the sun.|地球是距离太阳第三近的行星。|太阳系八大行星之一
+1|3|自然与天气|universe|/'ju:nive:s/|n. 宇宙；万象|vast universe; explore the universe|Billions of stars shine in the vast universe.|浩瀚宇宙中闪烁着亿万颗星辰。|uni(一)+vers(转) -> 万物合一的宇宙
+1|3|自然与天气|environment|/in'vairenment/|n. 环境；自然环境|protect the environment|Everyone can help protect our environment.|每个人都能为保护环境出一份力。|词根 viron=环绕，围绕我们的自然界
+1|4|动物与食物|animal|/'aeniml/|n. 动物|wild animal; lovely animal|Pandas are treasured animals of China.|大熊猫是中国的珍稀动物。|词根 anim=生命，有生命之物
+1|4|动物与食物|panda|/'paende/|n. 大熊猫|giant panda; bamboo panda|The giant panda loves munching fresh bamboo.|大熊猫最爱大口嚼新鲜竹子。|复数直接加 s -> pandas
+1|4|动物与食物|elephant|/'elifent/|n. 大象|long trunk elephant|An elephant uses its trunk to drink water.|大象用长鼻子吸水喝。|ph 发 /f/ 音，重音在首音节
+1|4|动物与食物|butterfly|/'bateflai/|n. 蝴蝶|colorful butterfly; butterfly garden|A yellow butterfly landed on the rose.|一只黄蝴蝶停在了玫瑰花上。|butter(黄油)+fly(飞虫)，复数 butterflies
+1|4|动物与食物|dolphin|/'dolfin/|n. 海豚|clever dolphin; ocean dolphin|Dolphins are clever and friendly sea animals.|海豚是聪明又友善的海洋动物。|ph 同样发 /f/ 音
+1|4|动物与食物|penguin|/'penggwin/|n. 企鹅|Antarctic penguin; cute penguin|Penguins cannot fly, yet they swim fast.|企鹅不会飞，但游得飞快。|南极代表性鸟类
+1|4|动物与食物|squirrel|/'skwirel/|n. 松鼠|fluffy squirrel; store nuts|The little squirrel hides nuts for winter.|小松鼠藏起坚果准备过冬。|双写 r，注意拼写 squ-ir-rel
+1|4|动物与食物|vegetable|/'vedjtebl/|n. 蔬菜|fresh vegetables; green vegetables|Eating fresh vegetables makes you strong.|多吃新鲜蔬菜让你身体强壮。|注意中间音节轻读，常作复数
+1|4|动物与食物|tomato|/te'ma:teu/|n. 西红柿；番茄|red tomato; tomato soup|Mom made warm tomato and egg soup.|妈妈煮了热乎乎的番茄鸡蛋汤。|复数加 es -> tomatoes（有生命蔬果）
+1|4|动物与食物|strawberry|/'stro:beri/|n. 草莓|sweet strawberry; strawberry jam|Fresh strawberries taste sweet and juicy.|新鲜草莓吃起来又甜又多汁。|straw(稻草)+berry(浆果)，复数 strawberries
+1|4|动物与食物|sandwich|/'saenwitsh/|n. 三明治|ham sandwich; make a sandwich|I packed a cheese sandwich for the picnic.|我为野餐准备了一份芝士三明治。|复数加 es -> sandwiches
+1|4|动物与食物|honey|/'hani/|n. 蜂蜜；亲爱的|sweet honey; bee honey|Busy bees make golden honey from flowers.|勤劳的小蜜蜂采花酿出金色蜂蜜。|不可数名词，注意 o 发 /ʌ/
+1|4|动物与食物|delicious|/di'lishes/|adj. 美味的；可口的|delicious meal; taste delicious|Grandpa's dumplings are always delicious.|爷爷包的饺子总是格外美味。|近义词 tasty / yummy
+1|4|动物与食物|healthy|/'helthi/|adj. 健康的；有益健康的|healthy food; keep healthy|Sleep early to stay active and healthy.|早睡才能保持活力与健康。|名词 health + y 变形容词
+1|4|动物与食物|thirsty|/'the:sti/|adj. 口渴的；渴望的|feel thirsty; thirsty for knowledge|Drink warm water when you feel thirsty.|口渴时要喝温水。|引申：be thirsty for knowledge 渴求知识
+1|4|动物与食物|apple|/'aepl/|n. 苹果|red apple; apple pie|An apple a day keeps the doctor away.|一天一苹果，医生远离我。|元音开头用冠词 an apple
+1|5|动作与旅行|explore|/ik'splo:/|v. 探索；探险|explore nature; space exploration|Children love to explore the science museum.|孩子们喜欢探索科技馆。|ex(出)+plore(呼喊) -> 深入探寻
+1|5|动作与旅行|journey|/'dje:ni/|n. 旅程；长途旅行|long journey; learning journey|Reading is a wonderful journey of the mind.|阅读是一场奇妙的心灵旅程。|侧重长途或抽象「人生旅程」
+1|5|动作与旅行|compass|/'kampes/|n. 指南针；圆规|magnetic compass; use a compass|A compass always points toward the north.|指南针总是指向北方。|中国古代四大发明之一
+1|5|动作与旅行|airport|/'eepo:t/|n. 机场；航空港|at the airport; international airport|We arrived at the airport two hours early.|我们提前两小时到达了机场。|air(空中)+port(港口)
+1|5|动作与旅行|ticket|/'tikit/|n. 票；入场券|train ticket; museum ticket|Please keep your train ticket safely.|请妥善保管你的火车票。|搭配 buy/book a ticket 买票/订票
+1|5|动作与旅行|suitcase|/'su:tkeis/|n. 手提箱；行李箱|pack a suitcase; heavy suitcase|She packed books and clothes in her suitcase.|她把书和衣服装进行李箱。|suit(衣服)+case(箱子)
+1|5|动作与旅行|museum|/mju:'ziem/|n. 博物馆|history museum; visit a museum|Ancient bronze bells stand in the museum.|古老的青铜编钟陈列在博物馆里。|词根 muse=缪斯(艺术与知识女神)
+1|5|动作与旅行|bridge|/bridj/|n. 桥；桥梁|stone bridge; cross the bridge|An ancient stone bridge crosses the river.|一座古石桥横跨河面。|动词义：拉近距离、弥合分歧
+1|5|动作与旅行|direction|/di'rekshn/|n. 方向；指示|right direction; ask for directions|Check the map to find the right direction.|看看地图找到正确的方向。|direct(指引)+ion -> 方向
+1|5|动作与旅行|arrive|/e'raiv/|v. 到达；抵达|arrive at/in; arrive on time|The morning train will arrive at nine.|早班火车将在九点准时到站。|arrive in(大地方) / arrive at(小地方)
+1|5|动作与旅行|discover|/dis'kave/|v. 发现；发觉|discover a secret; make a discovery|He discovered a bird nest in the oak tree.|他在橡树上发现了一个鸟巢。|dis(揭开)+cover(盖子) -> 发现原本存在之物
+1|5|动作与旅行|collect|/ke'lekt/|v. 收集；采集|collect stamps; collect leaves|Lily likes to collect colorful autumn leaves.|莉莉喜欢收集五彩斑斓的秋叶。|col(一起)+lect(选) -> 收集
+1|5|动作与旅行|build|/bild/|v. 建造；建立|build a bridge; build confidence|Small habits build strong reading skills.|小习惯筑就扎实的阅读能力。|过去式/过去分词 built
+1|5|动作与旅行|repair|/ri'pee/|v./n. 修理；修补|repair a bike; under repair|Dad helped me repair the broken kite.|爸爸帮我修好了破掉的风筝。|近义词 fix / mend
+1|5|动作与旅行|protect|/pre'tekt/|v. 保护；防护|protect wild animals; protect eyes|Good lighting helps protect your eyes.|良好的光线有助于保护视力。|pro(在前)+tect(遮盖) -> 挡在前面保护
+1|5|动作与旅行|celebrate|/'selibreit/|v. 庆祝；庆贺|celebrate a festival; celebration|We celebrate Mid-Autumn Festival with mooncakes.|我们吃月饼庆祝中秋节。|名词 celebration(庆典)
+1|5|动作与旅行|travel|/'traevl/|v./n. 旅行；游历|travel around; travel by train|Traveling opens our eyes to wider worlds.|旅行让我们看到更广阔的世界。|英式过去式 travelled，美式 traveled
+1|6|品质与情绪|brave|/breiv/|adj. 勇敢的；无畏的|brave heart; be brave|Be brave when trying something new.|尝试新事物时要勇敢一点。|近义词 courageous，反义词 timid/shy
+1|6|品质与情绪|honest|/'onist/|adj. 诚实的；正直的|honest boy; to be honest|An honest person always wins deep trust.|诚实的人总能赢得深厚的信任。|注意首字母 h 不发音，用 an honest
+1|6|品质与情绪|polite|/pe'lait/|adj. 有礼貌的；客气的|be polite to; polite words|Saying thank you is a polite habit.|说“谢谢”是很有礼貌的好习惯。|反义词 impolite(不礼貌的)
+1|6|品质与情绪|patient|/'peishent/|adj. 耐心的 n. 病人|be patient with; wait patiently|Be patient when solving a tricky puzzle.|解难题时要沉下心来保持耐心。|名词 patience(耐心)
+1|6|品质与情绪|curious|/'kjueries/|adj. 好奇的；求知欲强的|be curious about; curious mind|Stay curious and keep asking why.|保持好奇心，多问几个为什么。|名词 curiosity(好奇心)
+1|6|品质与情绪|cheerful|/'tshiefl/|adj. 愉快的；开朗的|cheerful smile; cheerful voice|Her cheerful laughter lit up the room.|她爽朗的笑声点亮了整个房间。|cheer(欢呼)+ful
+1|6|品质与情绪|grateful|/'greitfl/|adj. 感激的；感谢的|be grateful to/for|We are grateful to teachers for their care.|我们感谢老师们的悉心关怀。|grat(感激)+ful，同义 thankful
+1|6|品质与情绪|generous|/'djeneres/|adj. 慷慨的；大方的|generous friend; be generous with|A generous friend loves sharing joy.|大方的朋友喜欢与人分享快乐。|反义词 selfish(自私的)
+1|6|品质与情绪|creative|/kri'eitiv/|adj. 有创造力的|creative idea; creative writing|Drawing is a great way to be creative.|画画是发挥创造力的好方式。|create(创造)+ive
+1|6|品质与情绪|diligent|/'dilidjent/|adj. 勤奋的；用功的|diligent student; work diligently|A diligent learner improves every single day.|勤奋的学习者每天都在进步。|近义词 hard-working
+1|6|品质与情绪|confident|/'konfident/|adj. 自信的；有把握的|feel confident; be confident in|Practice more and you will feel confident.|多加练习，你就会变得自信满满。|con+fid(相信)+ent -> 相信自己
+1|6|品质与情绪|friendly|/'frendli/|adj. 友好的；亲切的|be friendly to; friendly smile|A friendly smile breaks the ice quickly.|友善的微笑能迅速拉近距离。|注意虽以 ly 结尾却是形容词
+1|6|品质与情绪|careful|/'keefl/|adj. 仔细的；小心的|be careful with; careful check|Be careful not to miss any small detail.|仔细一点，别漏掉小细节。|反义词 careless(粗心的)
+1|6|品质与情绪|proud|/praud/|adj. 自豪的；骄傲的|be proud of; proud moment|I am proud of finishing the long book.|我为读完这本厚书感到自豪。|搭配 take pride in / be proud of
+1|6|品质与情绪|peaceful|/'pi:sfl/|adj. 和平的；宁静的|peaceful night; peaceful village|The quiet mountain village looks so peaceful.|安静的山村显得如此宁静祥和。|peace(和平)+ful
+1|6|品质与情绪|happy|/'haepi/|adj. 快乐的；幸福的|happy memory; feel happy|Helping others brings true happy feelings.|帮助别人能带来真正的快乐。|比较级 happier，副词 happily
+1|6|品质与情绪|share|/see/|v. 分享；共用|share sth with sb|Good friends share stories and snacks.|好朋友一起分享故事和零食。|名词义：一份、份额
+1|6|品质与情绪|dream|/dri:m/|n. 梦想 v. 做梦|dream of; come true|Keep working and your dream will bloom.|坚持努力，你的梦想终会绽放。|过去式 dreamed / dreamt
+2|1|中考核心动词|achieve|/e'tshi:v/|v. 实现；达到；取得|achieve a goal; achieve success|You can achieve your goal step by step.|你可以一步步实现自己的目标。|名词 achievement(成就)
+2|1|中考核心动词|improve|/im'pru:v/|v. 改善；提高；进步|improve skills; self-improvement|Reading aloud improves pronunciation quickly.|大声朗读能迅速提升发音。|im(进入)+prove(变好) -> 进步
+2|1|中考核心动词|develop|/di'velep/|v. 发展；培养；养成|develop a habit; develop into|Early reading develops deep thinking habits.|早期阅读有助于养成深度思考习惯。|名词 development，形容词 developing/developed
+2|1|中考核心动词|compare|/kem'pee/|v. 比较；对比；比作|compare A with B; compare A to B|Compare the two solutions before deciding.|做决定前先对比一下两种方案。|with 表「比较」，to 表「比作」
+2|1|中考核心动词|encourage|/in'karidj/|v. 鼓励；激励|encourage sb to do sth|Teachers encourage students to ask bold questions.|老师鼓励学生提出大胆的问题。|en(使)+courage(勇气) -> 鼓舞
+2|1|中考核心动词|persuade|/pe'sweid/|v. 说服；劝说|persuade sb to do; persuade sb of|She persuaded her team to try the new plan.|她说服团队尝试这个新方案。|区分 advise(建议，未必成功) 与 persuade(成功说服)
+2|1|中考核心动词|consider|/ken'side/|v. 考虑；认为|consider doing; be considered as|Consider every angle before writing the essay.|写作文前先从各个角度思考一下。|后接动名词 doing，不接 to do
+2|1|中考核心动词|organize|/'o:genaiz/|v. 组织；筹备；整理|organize an event; well-organized|We organized a book swap in our grade.|我们在年级里组织了一场换书活动。|名词 organization(组织机构)
+2|1|中考核心动词|manage|/'maenidj/|v. 管理；设法做到|manage time; manage to do|Learn to manage your study time wisely.|学会明智地管理学习时间。|manage to do 强调「设法成功做到」
+2|1|中考核心动词|require|/ri'kwaie/|v. 需要；要求|require effort; require sb to do|Mastering a language requires daily exposure.|掌握一门语言需要每天持续接触。|名词 requirement(要求)
+2|1|中考核心动词|provide|/pre'vaid/|v. 提供；供应|provide sb with sth; provide sth for sb|Trees provide shade and clean oxygen for us.|树木为我们提供树荫和洁净氧气。|牢记两种搭配 with / for 的宾语顺序
+2|1|中考核心动词|prevent|/pri'vent/|v. 阻止；预防|prevent sb from doing sth|Washing hands helps prevent catching colds.|勤洗手有助于预防感冒。|pre(提前)+vent(来) -> 提前挡住
+2|1|中考核心动词|avoid|/e'void/|v. 避免；避开|avoid making mistakes|Read the stem twice to avoid silly mistakes.|把题干读两遍以避免粗心出错。|后接动名词 doing
+2|1|中考核心动词|support|/se'po:t/|v./n. 支持；支撑|support a view; family support|Facts and data strongly support this conclusion.|事实和数据有力支撑了这一结论。|sup(在下)+port(扛) -> 托住支持
+2|1|中考核心动词|confirm|/ken'fe:m/|v. 确认；证实|confirm a plan; confirm the time|Please confirm the meeting time tonight.|请确认今晚的会议时间。|con(共同)+firm(坚定) -> 确认无误
+2|1|中考核心动词|overcome|/euve'kam/|v. 克服；战胜|overcome fear; overcome difficulties|Teamwork helped them overcome every difficulty.|团队合作帮助他们克服了重重困难。|过去式 overcame，过去分词 overcome
+2|2|学习与方法|strategy|/'straetedji/|n. 策略；战略|learning strategy; smart strategy|A clear review strategy saves half the time.|清晰的复习策略能省下一半时间。|形容词 strategic(战略性的)
+2|2|学习与方法|method|/'methed/|n. 方法；办法|effective method; scientific method|Try different methods to memorize English words.|尝试不同方法来记忆英语单词。|搭配 with this method / method of doing
+2|2|学习与方法|review|/ri'vju:/|v./n. 复习；回顾；评论|review notes; book review|Review your mistakes before each new exam.|每次考试前都要复盘错题。|re(再)+view(看) -> 温故复习
+2|2|学习与方法|summarize|/'sameraiz/|v. 总结；概括|summarize main ideas|Summarize each paragraph in one short sentence.|用一句简短的话概括每段大意。|名词 summary(摘要、总结)
+2|2|学习与方法|memorize|/'memeraiz/|v. 记忆；背诵|memorize poems; memorize vocabulary|Understanding helps you memorize classical texts.|先理解意思能让你背文言文事半功倍。|名词 memory(记忆)
+2|2|学习与方法|grammar|/'graeme/|n. 语法|English grammar; grammar rules|Good grammar makes your writing crystal clear.|扎实的语法让你的表达清晰准确。|注意结尾是 -ar 不是 -er
+2|2|学习与方法|pronounce|/pre'nauns/|v. 发音；宣称|pronounce clearly; pronunciation|Listen to native audio to pronounce naturally.|多听原声音频才能发音自然地道。|名词 pronunciation 注意少了一个 o
+2|2|学习与方法|translate|/traens'leit/|v. 翻译；转化|translate into; literal translation|Try not to translate word for word.|尽量不要逐字生硬直译。|trans(跨越)+late(搬运) -> 翻译
+2|2|学习与方法|concentrate|/'konsntreit/|v. 专心；集中注意力|concentrate on study|Turn off games to concentrate on homework.|关掉游戏才能专心写作业。|con+centr(中心)+ate -> 聚焦中心
+2|2|学习与方法|efficient|/i'fishent/|adj. 高效的；有能力的|efficient way; energy-efficient|Active recall is an efficient study technique.|主动回忆是一种高效的学习方法。|名词 efficiency(效率)
+2|2|学习与方法|progress|/'preugres/|n. 进步；进展 v. 前进|make progress; steady progress|Keep reading and you will make steady progress.|坚持阅读，你会取得稳步进步。|不可数名词：make great progress
+2|2|学习与方法|solution|/se'lu:shn/|n. 解决办法；答案|find a solution to|Every tough math problem has a neat solution.|每道数学难题都有巧妙的解法。|动词 solve，搭配 solution to sth
+2|2|学习与方法|explain|/ik'splein/|v. 解释；说明|explain clearly; explain sth to sb|Can you explain this classical sentence to me?|你能给我讲讲这句文言文吗？|名词 explanation(解释)，注意拼写无 i
+2|2|学习与方法|analyze|/'aenelaiz/|v. 分析；剖析|analyze data; analyze a passage|Analyze the author's tone in paragraph two.|分析作者在第二段中的语气。|名词 analysis(分析)
+2|2|学习与方法|research|/ri'se:tsh/|n./v. 研究；调查|do research; scientific research|Students did research on local river birds.|同学们调查研究了本地河流鸟类。|re(反复)+search(搜寻) -> 深入研究
+2|2|学习与方法|evaluate|/i'vaeljueit/|v. 评估；评价|evaluate results; self-evaluation|Learn to evaluate online news with clear logic.|学会用清晰逻辑甄别网络信息。|e(出)+valu(价值)+ate -> 评估价值
+2|3|社会与沟通|communicate|/ke'mju:nikeit/|v. 交流；沟通|communicate with; communication|Good listening helps people communicate better.|善于倾听让人与人沟通更顺畅。|名词 communication(沟通)
+2|3|社会与沟通|cooperate|/keu'opereit/|v. 合作；配合|cooperate with; close cooperation|Teammates cooperate to finish the science model.|队友们协力完成科技模型制作。|co(共同)+operate(操作) -> 合作
+2|3|社会与沟通|respect|/ri'spekt/|v./n. 尊重；尊敬；方面|show respect for; in all respects|We respect every worker who builds our city.|我们尊敬每一位建设城市的劳动者。|re(反复)+spect(看) -> 敬重
+2|3|社会与沟通|responsibility|/ri,sponse'bileti/|n. 责任；职责|sense of responsibility; take responsibility|Taking care of a pet teaches responsibility.|照顾小宠物能培养责任感。|形容词 responsible(负责的)
+2|3|社会与沟通|community|/ke'mju:neti/|n. 社区；群体|local community; learning community|Volunteers cleaned the park for our community.|志愿者们为社区清扫了公园。|词根 commun=公共的、共同的
+2|3|社会与沟通|volunteer|/volen'tie/|n. 志愿者 v. 自愿做|volunteer to help; museum volunteer|She volunteered to read stories to younger kids.|她自愿给低年级小朋友读绘本。|volunt(意愿)+eer(人)
+2|3|社会与沟通|tradition|/tre'dishn/|n. 传统；惯例|Chinese tradition; cultural tradition|Writing Spring Festival couplets is a fine tradition.|贴春联是美好的中华传统。|形容词 traditional(传统的)
+2|3|社会与沟通|culture|/'kaltshe/|n. 文化；文明|ancient culture; cultural exchange|Classical poems carry thousands of years of culture.|古诗词承载着数千年的文化底蕴。|形容词 cultural(文化的)
+2|3|社会与沟通|influence|/'influens/|n./v. 影响；作用|have an influence on|Great teachers have a lifelong influence on us.|好老师对我们有着一生的影响。|in(进入)+flu(流动) -> 潜移默化地影响
+2|3|社会与沟通|opinion|/e'pinjen/|n. 观点；意见|in my opinion; express opinions|In my opinion, reading paper books feels calm.|在我看来，读纸质书让人心静。|近义词 view / viewpoint
+2|3|社会与沟通|debate|/di'beit/|n./v. 辩论；讨论|class debate; debate about|Our class held a lively debate on AI learning.|我们班举行了一场关于 AI 学习的辩论。|搭配 hold a debate 举办辩论赛
+2|3|社会与沟通|express|/ik'spres/|v. 表达；表露 adj. 特快的|express oneself; facial expression|Writing helps you express inner thoughts clearly.|写作能帮你清晰表达内心想法。|ex(出)+press(压) -> 表达出来
+2|3|社会与沟通|suggest|/se'djest/|v. 建议；暗示|suggest doing; make a suggestion|I suggest reviewing ten new words every night.|我建议每晚复习十个新单词。|注意不能用 suggest sb to do
+2|3|社会与沟通|apologize|/e'poledjaiz/|v. 道歉；赔礼|apologize to sb for sth|He apologized sincerely for breaking the cup.|他为打碎杯子真诚地道歉了。|名词 apology(道歉)
+2|3|社会与沟通|appreciate|/e'pri:shieit/|v. 欣赏；感激|appreciate art; appreciate your help|We deeply appreciate the beauty of Tang poems.|我们由衷欣赏唐诗之美。|ap+preci(价值)+ate -> 赏识其价值
+2|3|社会与沟通|trust|/trast/|n./v. 信任；信赖|build trust; trust each other|Keeping promises is the foundation of trust.|信守承诺是建立信任的基石。|搭配 earn/win trust 赢得信任
+2|3|社会与沟通|inspire|/in'spaie/|v. 鼓舞；启发灵感|inspire sb to do; inspiration|Her courage inspired everyone in the hall.|她的勇气鼓舞了大厅里的每一个人。|in(向内)+spire(呼吸) -> 注入精神力量
+2|3|社会与沟通|polite|/pe'lait/|adj. 礼貌的；文雅的|polite refusal; polite behavior|Polite communication solves most arguments.|有礼貌的沟通能化解大多数争执。|名词 politeness(礼貌)
+2|4|科技与生活|technology|/tek'noledji/|n. 科技；技术|modern technology; high technology|Modern technology brings classrooms into homes.|现代科技把课堂带进了千家万户。|词根 techno(技艺)+logy(学科)
+2|4|科技与生活|invent|/in'vent/|v. 发明；创造|invent a machine; great invention|Cai Lun improved papermaking and changed history.|蔡伦改进造纸术改变了历史进程。|区分 invent(发明新事物) 与 discover(发现已有事物)
+2|4|科技与生活|digital|/'didjitl/|adj. 数字的；数码的|digital screen; digital library|Digital dictionaries make looking up words fast.|电子词典让查词变得非常快捷。|词根 digit=数字
+2|4|科技与生活|network|/'netwe:k/|n. 网络；网状系统|local network; railway network|High-speed rail forms a dense network in China.|高铁在中国织成了一张密集路网。|net(网)+work(系统)
+2|4|科技与生活|device|/di'vais/|n. 设备；装置；仪器|smart device; electronic device|A small desk device can read stories aloud.|一台小小的桌面设备就能朗读故事。|注意动词是 devise(设计、发明)
+2|4|科技与生活|automatic|/o:te'maetik/|adj. 自动的|automatic door; automatic reminder|The robot has an automatic sleep timer.|机器人带有自动息屏睡眠定时。|auto(自己)+matic -> 自动运行
+2|4|科技与生活|energy|/'enedji/|n. 能量；精力；能源|solar energy; full of energy|A good night's sleep restores your energy.|睡个好觉能让你恢复充沛精力。|形容词 energetic(精力充沛的)
+2|4|科技与生活|electricity|/ilek'triseti/|n. 电；电能|save electricity; clean electricity|Turn off lights when leaving to save electricity.|离开时随手关灯节约用电。|形容词 electric(电动的) / electronic(电子的)
+2|4|科技与生活|satellite|/'saetelait/|n. 卫星；人造卫星|weather satellite; BeiDou satellite|Weather satellites track typhoons from space.|气象卫星从太空实时追踪台风。|北斗导航 BeiDou Navigation Satellite
+2|4|科技与生活|experiment|/ik'speriment/|n./v. 实验；试验|do an experiment; lab experiment|We did a fun light experiment in physics class.|我们在物理课上做了有趣的光学实验。|搭配 carry out an experiment 做实验
+2|4|科技与生活|material|/me'tieriel/|n. 材料；素材 adj. 物质的|reading material; raw material|Collect vivid materials for your composition.|为你的作文积累生动的写作素材。|复数 materials 表各类资料素材
+2|4|科技与生活|convenient|/ken'vi:nient/|adj. 方便的；便利的|convenient transport; if convenient|Shared bikes make short trips very convenient.|共享单车让短途出行非常便利。|注意不能说 I am convenient，要用 It is convenient for me
+2|4|科技与生活|modern|/'modn/|adj. 现代的；近代的|modern science; modern history|Modern readers still learn from ancient sages.|现代读者依然能从古代先贤身上汲取智慧。|反义词 ancient(古代的)
+2|4|科技与生活|design|/di'zain/|v./n. 设计；构思|design a poster; clever design|The clean page design helps protect kids' eyes.|清爽的页面设计有助于保护孩子视力。|名词 designer(设计师)
+2|4|科技与生活|function|/'fangkshn/|n. 功能；作用 v. 运转|main function; function well|Every button has a clear and simple function.|每个按键都有清晰简单的功能。|形容词 functional(实用的)
+2|4|科技与生活|message|/'mesidj/|n. 消息；信息；启示|leave a message; text message|This fable carries a timeless moral message.|这则寓言蕴含着永恒的哲理启示。|区分 message(可数) 与 information(不可数)
+2|5|健康与环保|recycle|/ri:'saikl/|v. 回收利用；循环|recycle paper; recycling bin|Always sort bottles and paper to recycle them.|坚持把瓶子和纸张分类回收。|re(再)+cycle(循环)
+2|5|健康与环保|pollution|/pe'lu:shn/|n. 污染|air pollution; reduce pollution|Planting trees helps reduce dust and air pollution.|植树造林有助于减少扬尘与空气污染。|动词 pollute(污染)，不可数名词
+2|5|健康与环保|climate|/'klaimit/|n. 气候；风气|warm climate; climate change|Climate describes weather patterns over many years.|气候指多年形成的长期天气规律。|区分 weather(短期天气) 与 climate(长期气候)
+2|5|健康与环保|resource|/ri'so:s/|n. 资源；财力|natural resources; learning resources|Water is our most precious natural resource.|水是我们最珍贵的自然资源。|常用复数 natural resources 自然资源
+2|5|健康与环保|conserve|/ken'se:v/|v. 保护；节约；保存|conserve water; wildlife conservation|Turn off the tap tightly to conserve water.|拧紧水龙头节约用水。|名词 conservation(生态保护)
+2|5|健康与环保|balance|/'baelens/|n./v. 平衡；权衡|keep balance; balanced diet|Keep a healthy balance between study and sports.|在学习与运动之间保持健康平衡。|bi(双)+lance(秤盘) -> 平衡
+2|5|健康与环保|nutrition|/nju:'trishn/|n. 营养；滋养|rich nutrition; balanced nutrition|Fresh fruit and grains provide vital nutrition.|新鲜蔬果和谷物提供重要营养。|形容词 nutritious(有营养的)
+2|5|健康与环保|exercise|/'eksesaiz/|n./v. 锻炼；练习|take exercise; morning exercise|Thirty minutes of daily exercise sharpens the mind.|每天锻炼三十分钟能让头脑更清醒。|泛指锻炼不可数；体操/习题可数
+2|5|健康与环保|medical|/'medikl/|adj. 医学的；医疗的|medical care; medical science|Medical advances have saved countless lives.|医学进步拯救了无数生命。|名词 medicine(药、医学)
+2|5|健康与环保|recover|/ri'kave/|v. 恢复；康复|recover from; quick recovery|Drink warm tea and rest to recover soon.|喝点热茶好好休息才能尽快康复。|re(重新)+cover(覆盖) -> 复原
+2|5|健康与环保|habit|/'haebit/|n. 习惯；习性|good habit; get into the habit of|Reading twenty minutes nightly is a golden habit.|每晚阅读二十分钟是个黄金好习惯。|搭配 form/develop a habit 养成习惯
+2|5|健康与环保|pressure|/'preshe/|n. 压力；气压|under pressure; study pressure|Deep breathing helps calm exam pressure.|深呼吸有助于缓解考试压力。|press(压)+ure -> 压力
+2|5|健康与环保|relax|/ri'laeks/|v. 放松；休息|relax yourself; feel relaxed|Listening to soft stories helps children relax.|听柔和的故事能让孩子放松下来。|relaxed(人感到放松的) / relaxing(令人放松的)
+2|5|健康与环保|active|/'aektiv/|adj. 积极的；活跃的|take an active part in|Be active in class discussions and share ideas.|在课堂讨论中积极发言、分享见解。|名词 activity(活动)，反义词 passive
+2|5|健康与环保|mental|/'mentl/|adj. 心理的；精神的|mental health; mental math|Both physical and mental health matter equally.|身体健康和心理健康同样重要。|词根 ment=心智，对应 physical(身体的)
+2|5|健康与环保|regular|/'regjule/|adj. 规律的；定期的|regular review; regular schedule|Regular sleep helps memory stay sharp.|规律的作息能让记忆力保持敏锐。|副词 regularly(定期地)
+2|6|性格与成长|independent|/indi'pendent/|adj. 独立的；自主的|independent thinking; be independent of|Independent thinking is a lifelong superpower.|独立思考是受益终生的能力。|in(不)+depend(依赖)+ent -> 独立
+2|6|性格与成长|persist|/pe'sist/|v. 坚持；持续存在|persist in doing; persistence|If you persist in reading, your writing will soar.|只要坚持阅读，你的写作就会突飞猛进。|per(贯穿)+sist(站立) -> 坚持到底
+2|6|性格与成长|optimistic|/opti'mistik/|adj. 乐观的|stay optimistic; optimistic view|An optimistic mind finds hope in hard times.|乐观的心态总能在逆境中看到希望。|反义词 pessimistic(悲观的)
+2|6|性格与成长|modest|/'modist/|adj. 谦虚的；朴素的|be modest; modest attitude|True masters remain humble and modest.|真正的高手总是保持谦逊低调。|名词 modesty(谦虚)
+2|6|性格与成长|mature|/me'tjue/|adj. 成熟的 v. 成长|mature thought; mentally mature|Facing setbacks calmly shows you are mature.|冷静面对挫折说明你越来越成熟了。|反义词 immature(不成熟的)
+2|6|性格与成长|ambitious|/aem'bishes/|adj. 有抱负的；雄心勃勃的|ambitious goal; ambition|Set an ambitious goal and break it into small steps.|定下远大目标，再拆成每天的小步骤。|名词 ambition(抱负、雄心)
+2|6|性格与成长|flexible|/'fleksebl/|adj. 灵活的；柔韧的|flexible plan; flexible thinking|Keep your study plan flexible when exams near.|临近考试时学习计划要保持弹性灵活。|词根 flex=弯曲 -> 能屈能伸的
+2|6|性格与成长|sensitive|/'sensetiv/|adj. 敏感的；善解人意的|be sensitive to|Poets are deeply sensitive to seasonal changes.|诗人对四季流转有着敏锐的感知力。|区分 sensible(明智的) 与 sensitive(敏感的)
+2|6|性格与成长|humorous|/'hju:meres/|adj. 幽默的；诙谐的|humorous story; sense of humor|Our history teacher tells humorous anecdotes.|我们的历史老师总讲幽默的掌故。|名词 humor / humour(幽默)
+2|6|性格与成长|determined|/di'te:mind/|adj. 坚定的；下定决心的|be determined to do|She is determined to master all classical texts.|她下定决心吃透全部必背文言文。|动词 determine(决定)
+2|6|性格与成长|challenge|/'tshaelindj/|n./v. 挑战；考验|face a challenge; challenging|Every tough challenge is a ladder to growth.|每一次艰难挑战都是成长的阶梯。|形容词 challenging(富有挑战性的)
+2|6|性格与成长|opportunity|/ope'tju:neti/|n. 机会；时机|seize the opportunity; rare opportunity|Opportunity favors the prepared mind.|机会总是垂青有准备的头脑。|比 chance 更偏正式的「良机」
+2|6|性格与成长|experience|/ik'spierens/|n. 经验；经历 v. 体验|rich experience; unforgettable experience|Reading lets us experience a thousand lives.|阅读让我们体验千百种人生。|表「经验」不可数，表「经历」可数
+2|6|性格与成长|attitude|/'aetitju:d/|n. 态度；看法|positive attitude; attitude toward|Your attitude determines how far you climb.|你的态度决定了你能攀登多高。|形近词：altitude(海拔)、aptitude(天赋)
+2|6|性格与成长|courage|/'karidj/|n. 勇气；胆量|have the courage to; take courage|Admitting mistakes takes real inner courage.|承认错误需要真正的内心勇气。|词根 cour(心)+age -> 来自内心的力量
+2|6|性格与成长|patience|/'peishens/|n. 耐心；毅力|with patience; lose patience|Learning calligraphy trains focus and patience.|练习书法能磨炼专注力与耐心。|形容词 patient(耐心的)
+2|6|性格与成长|wisdom|/'wizdem/|n. 智慧；才智|ancient wisdom; words of wisdom|Classical prose preserves timeless Chinese wisdom.|文言散文凝聚着历久弥新的中华智慧。|wise(聪明的)+dom(状态)
+2|6|性格与成长|character|/'kaerekte/|n. 性格；品格；汉字|Chinese character; strong character|Every Chinese character tells a vivid story.|每一个汉字背后都有生动的故事。|一词多义：性格 / 人物 / 汉字
+3|1|思辨与逻辑|coherent|/keu'hierent/|adj. 连贯的；条理清楚的|coherent essay; coherent argument|Build a coherent essay with clear topic sentences.|用清晰的主题句写出条理连贯的文章。|co(共同)+her(粘连)+ent -> 逻辑紧扣
+3|1|思辨与逻辑|ambiguous|/aem'bigjues/|adj. 模棱两可的；含糊的|ambiguous wording; avoid ambiguity|Avoid ambiguous claims in academic writing.|学术写作中应避免模棱两可的表述。|ambi(两边)+ag(驱动) -> 两边摇摆
+3|1|思辨与逻辑|contradict|/kontre'dikt/|v. 反驳；与……矛盾|contradict facts; self-contradiction|New evidence contradicted the earlier assumption.|新证据推翻了此前的假设。|contra(相反)+dict(说) -> 反着说
+3|1|思辨与逻辑|deduce|/di'dju:s/|v. 演绎；推断出|deduce from; logical deduction|From the footprint, we can deduce its direction.|从脚印可以推断出它的行进方向。|de(向下)+duce(引导) -> 向下推演
+3|1|思辨与逻辑|infer|/in'fe:/|v. 推断；推论|infer from; make an inference|Readers can infer the poet's sorrow from autumn imagery.|读者可从秋景意象中体察诗人的愁绪。|高考阅读高频题干词：What can be inferred?
+3|1|思辨与逻辑|hypothesis|/hai'pothesis/|n. 假设；假说|test a hypothesis; working hypothesis|Every bold hypothesis must face careful testing.|每一个大胆假设都要经受严谨验证。|hypo(在下)+thesis(放置) -> 理论前提
+3|1|思辨与逻辑|criterion|/krai'tierien/|n. 标准；准则|strict criterion; evaluation criteria|Clarity is a key criterion of great writing.|清晰明快是优秀文章的重要准则。|不规则复数：criteria
+3|1|思辨与逻辑|perspective|/pe'spektiv/|n. 视角；观点；透视|from a historical perspective|History teaches us to view issues from a wider perspective.|历史教会我们从更宏阔的视角看问题。|per(穿透)+spect(看) -> 透视视角
+3|1|思辨与逻辑|objective|/eb'djektiv/|adj. 客观的 n. 目标|objective analysis; main objective|Scientists strive to keep their reports objective.|科学家力求让实验报告保持客观。|反义词 subjective(主观的)
+3|1|思辨与逻辑|subjective|/seb'djektiv/|adj. 主观的；个人的|subjective feeling; subjective view|Art appreciation always carries a subjective touch.|艺术鉴赏总带有一丝主观色彩。|subject(主体)+ive -> 主观的
+3|1|思辨与逻辑|rationale|/raeshe'na:l/|n. 基本原理；理论依据|underlying rationale; explain the rationale|Explain the rationale behind your design choices.|阐述你设计方案背后的核心依据。|词根 ratio=理性、推理
+3|1|思辨与逻辑|premise|/'premis/|n. 前提；假定|basic premise; false premise|A solid conclusion cannot rest on a false premise.|可靠的结论不能建立在错误前提之上。|pre(在前)+mise(放) -> 置于前提
+3|1|思辨与逻辑|paradox|/'paeredoks/|n. 悖论；似非而是的话|apparent paradox; time paradox|Less is more sounds like a clever paradox.|“少即是多”听起来像一句精妙的悖论。|para(旁/反)+dox(观点)
+3|1|思辨与逻辑|articulate|/a:'tikjuleit/|v. 清晰表达 adj. 善于言辞的|articulate ideas; articulate speaker|Practice articulating complex ideas in simple words.|练习用朴素的语言讲清复杂的道理。|形容词义：口齿清晰、表达流畅的
+3|1|思辨与逻辑|clarify|/'klaerifai/|v. 澄清；阐明|clarify a point; clarify doubts|Footnotes help clarify tricky classical phrases.|注释有助于厘清晦涩的文言词句。|clar(清楚)+ify(使……化)
+3|1|思辨与逻辑|skeptical|/'skeptikl/|adj. 怀疑的；持审慎态度的|be skeptical of/about|Remain skeptical of claims without reliable sources.|对没有可靠来源的说法保持审慎怀疑。|英式拼写 sceptical
+3|2|学术与科研|synthesis|/'sinthesis/|n. 综合；合成|cultural synthesis; knowledge synthesis|True mastery is a synthesis of reading and reflection.|真正的精通是阅读与反思的融会贯通。|syn(共同)+thesis(放置) -> 综合
+3|2|学术与科研|paradigm|/'paeredaim/|n. 范式；典范；思维模式|paradigm shift; new paradigm|AI has triggered a paradigm shift in scientific discovery.|人工智能引发了科学发现的范式变革。|para(旁)+digm(展示) -> 典范模型
+3|2|学术与科研|corroborate|/ke'robereit/|v. 证实；确证|corroborate a theory; corroborating data|Ancient diaries corroborated the archaeological findings.|古人日记印证了这项考古发现。|cor(加强)+robor(力量) -> 夯实证据
+3|2|学术与科研|scrutinize|/'skru:tinaiz/|v. 仔细审查；细查|scrutinize details; under scrutiny|Scholars scrutinize every character in old manuscripts.|学者们逐字细审古籍抄本。|名词 scrutiny(细查)
+3|2|学术与科研|empirical|/im'pirikl/|adj. 实证的；以经验为依据的|empirical evidence; empirical study|Modern physics relies heavily on empirical testing.|现代物理学高度依赖实证检验。|对应 theoretical(理论的)
+3|2|学术与科研|phenomenon|/fi'nominen/|n. 现象；杰出事物|natural phenomenon; social phenomenon|A solar eclipse is a breathtaking natural phenomenon.|日食是令人叹为观止的自然现象。|不规则复数：phenomena
+3|2|学术与科研|mechanism|/'mekenizm/|n. 机制；机理；机械装置|feedback mechanism; defense mechanism|Explain the biological mechanism behind memory.|解释记忆背后的生物学机制。|词根 mechan=机器、结构
+3|2|学术与科研|variable|/'veeriebl/|n. 变量 adj. 易变的|control variables; key variable|Change only one variable during a fair experiment.|对照实验一次只改变一个变量。|vary(变化)+able
+3|2|学术与科研|quantitative|/'kwontitetiv/|adj. 定量的；数量的|quantitative data; quantitative analysis|Combine quantitative charts with vivid case studies.|把定量图表与生动案例结合起来。|quantity(数量) -> 定量；对比 qualitative(定性)
+3|2|学术与科研|qualitative|/'kwolitetiv/|adj. 定性的；性质上的|qualitative research; qualitative leap|Daily accumulation leads to a qualitative leap.|日积月累终将促成质的飞跃。|quality(质) -> 定性
+3|2|学术与科研|simulate|/'simjuleit/|v. 模拟；仿真|simulate an orbit; simulation|Computers simulate weather systems days ahead.|计算机能提前数日模拟天气演变。|词根 simil=相似 -> 仿真模拟
+3|2|学术与科研|discipline|/'diseplin/|n. 学科；自律；纪律|academic discipline; self-discipline|Self-discipline turns daily goals into lasting success.|自律把每日目标转化为持久成功。|一词多义：学科 / 纪律 / 自律
+3|2|学术与科研|methodology|/methe'doledji/|n. 方法论；一套方法|research methodology|Sound methodology prevents misleading conclusions.|严谨的方法论能避免得出错误结论。|method(方法)+ology(学说)
+3|2|学术与科研|innovation|/ine'veishn/|n. 创新；革新|technological innovation; foster innovation|Curiosity is the spark of every bold innovation.|好奇心是一切大胆创新的火花。|动词 innovate，词根 nov=新
+3|2|学术与科研|breakthrough|/'breikthru:/|n. 突破；重大进展|major breakthrough; scientific breakthrough|The lab announced a breakthrough in clean batteries.|实验室宣布在清洁电池领域取得重大突破。|break(打破)+through(穿过)
+3|2|学术与科研|precision|/pri'sijn/|n. 精确；精准度|with precision; high precision|Classical Chinese conveys deep meaning with remarkable precision.|文言文以极高的精炼与精准传达深意。|形容词 precise(精确的)
+3|3|社会与文明|altruistic|/aeltru'istik/|adj. 利他的；无私的|altruistic spirit; altruistic act|Helping strangers in need reflects an altruistic heart.|在危难时伸出援手体现利他精神。|词根 altr=他人 -> 关怀他人
+3|3|社会与文明|consensus|/ken'senses/|n. 共识；一致意见|reach a consensus; broad consensus|After lively debate, the group reached a consensus.|热烈讨论之后，小组达成了共识。|con(共同)+sens(感觉) -> 同感共识
+3|3|社会与文明|diversity|/dai've:seti/|n. 多样性；差异|cultural diversity; biodiversity|Biodiversity keeps natural ecosystems resilient.|生物多样性让自然生态系统充满韧性。|形容词 diverse(多样的)
+3|3|社会与文明|heritage|/'heritidj/|n. 遗产；传统|cultural heritage; world heritage|Ancient architecture is priceless cultural heritage.|古建筑是无价的文化遗产。|词根 herit=继承
+3|3|社会与文明|integrity|/in'tegreti/|n. 正直；诚实；完整性|academic integrity; moral integrity|Academic integrity means valuing honest effort.|学术诚信意味着珍视诚实的努力。|词根 integr=完整无缺
+3|3|社会与文明|diplomacy|/di'pleumesi/|n. 外交；交际手腕|cultural diplomacy; quiet diplomacy|Cultural diplomacy builds bridges between nations.|文化外交在国家之间架起桥梁。|形容词 diplomatic(外交的、圆融的)
+3|3|社会与文明|equity|/'ekweti/|n. 公平；公正|educational equity; social equity|Open digital courses promote educational equity.|开放数字课程推动教育公平。|词根 equ=平等
+3|3|社会与文明|prosperity|/pro'spereti/|n. 繁荣；兴旺|common prosperity; economic prosperity|Education lays the bedrock for long-term prosperity.|教育为长远繁荣奠定坚实基石。|形容词 prosperous(繁荣的)
+3|3|社会与文明|sustainable|/se'steinebl/|adj. 可持续的|sustainable development; sustainable energy|Green design seeks sustainable harmony with nature.|绿色设计追求与自然的可持续和谐。|sustain(维持)+able
+3|3|社会与文明|urbanization|/e:benai'zeishn/|n. 城市化；城镇化|rapid urbanization|Urbanization reshaped modern lifestyles across Asia.|城市化重塑了亚洲各地的现代生活。|urban(城市的)+ization
+3|3|社会与文明|philanthropy|/fi'laenthrepi/|n. 慈善；博爱|public philanthropy; educational philanthropy|Philanthropy supports rural libraries for young readers.|慈善事业为乡村小读者建起图书馆。|phil(爱)+anthrop(人类) -> 博爱
+3|3|社会与文明|civic|/'sivik/|adj. 公民的；城市的|civic duty; civic virtue|Volunteering nurtures a strong sense of civic duty.|志愿服务培育强烈的公民责任感。|词根 civ=公民、城市
+3|3|社会与文明|institution|/insti'tju:shn/|n. 机构；制度|research institution; educational institution|Universities serve as vital institutions of inquiry.|大学是探索真理的重要学术机构。|词根 stit=建立
+3|3|社会与文明|reform|/ri'fo:m/|n./v. 改革；改良|education reform; economic reform|Thoughtful reform adapts traditions to new times.|审慎的改革让传统焕发时代生机。|re(重新)+form(塑造)
+3|3|社会与文明|legacy|/'legesi/|n. 遗产；留给后世的财富|spiritual legacy; lasting legacy|Great thinkers leave a lasting spiritual legacy.|伟大思想家为后世留下长久的精神财富。|常指精神、文化层面的历史馈赠
+3|3|社会与文明|globalization|/gleubelai'zeishn/|n. 全球化|cultural globalization|Globalization connects young learners across continents.|全球化把各大洲的年轻学子连接在一起。|global(全球的)+ization
+3|3|社会与文明|harmony|/'ha:meni/|n. 和谐；融洽|live in harmony with|Chinese philosophy prizes harmony without uniformity.|中华哲学推崇“和而不同”的境界。|形容词 harmonious(和谐的)
+3|3|社会与文明|civilization|/sivelai'zeishn/|n. 文明；开化|ancient civilization; human civilization|Five thousand years of Chinese civilization shine brightly.|五千年中华文明熠熠生辉。|动词 civilize(教化)
+3|4|心理与品格|resilient|/ri'zilient/|adj. 有韧性的；能迅速恢复的|resilient spirit; mentally resilient|Resilient students treat setbacks as stepping stones.|有韧性的学生把挫折当作成长垫脚石。|re(回)+sil(跳)+ient -> 迅速弹回
+3|4|心理与品格|magnanimous|/maeg'naenimes/|adj. 宽宏大量的；大度的|magnanimous gesture; be magnanimous|A magnanimous winner respects every opponent.|宽宏大量的胜者尊重每一位对手。|magn(大)+anim(心) -> 胸怀宽广
+3|4|心理与品格|eloquent|/'elekwent/|adj. 雄辩的；有说服力的|eloquent speech; eloquent prose|Su Shi's prose is both eloquent and deeply moving.|苏轼的散文雄辩畅达又动人心弦。|e(出)+loqu(说)+ent -> 出口成章
+3|4|心理与品格|pragmatic|/praeg'maetik/|adj. 务实的；实用主义的|pragmatic approach; pragmatic mind|A pragmatic schedule focuses on steady daily execution.|务实的计划聚焦于每天稳步执行。|词根 pragm=行动 -> 重视实效
+3|4|心理与品格|empathetic|/empe'thetik/|adj. 有同理心的；共情的|empathetic listener; show empathy|Reading literature nurtures an empathetic heart.|阅读文学作品能涵养共情之心。|em(进入)+path(情感) -> 感同身受
+3|4|心理与品格|conscientious|/konshi'enshes/|adj. 认真的；尽责的|conscientious learner; conscientious work|Conscientious preparation builds quiet confidence.|认真尽责的准备会孕育沉稳的自信。|conscience(良心)+tious -> 凭良心做事
+3|4|心理与品格|humble|/'hambl/|adj. 谦逊的；简陋的|stay humble; humble dwelling|Liu Yuxi found spiritual dignity in a humble room.|刘禹锡在陋室之中涵养高洁气节。|词根 hum=土地 -> 脚踏实地
+3|4|心理与品格|tenacious|/te'neishes/|adj. 顽强的；坚韧不拔的|tenacious will; tenacious pursuit|Jingwei's myth symbolizes a tenacious spirit.|精卫填海的神话象征着顽强意志。|词根 ten=握住 -> 紧抓不放
+3|4|心理与品格|versatile|/'ve:setail/|adj. 多才多艺的；多用途的|versatile scholar; versatile tool|Leonardo da Vinci was a truly versatile genius.|达·芬奇是一位真正多才多艺的天才。|vers(转)+atile -> 游刃有余
+3|4|心理与品格|composed|/kem'peuzd/|adj. 沉着的；镇定的|stay composed; calm and composed|Sima Guang stayed remarkably composed in danger.|司马光在危急时刻保持了非凡镇定。|compose(组成、使平静) -> 心神安定
+3|4|心理与品格|insightful|/in'saitfl/|adj. 富有洞察力的；深刻的|insightful remark; insightful essay|Her essay offered an insightful view on classical poetry.|她的文章对古诗词提出了富有洞察力的见解。|in(向内)+sight(看) -> 洞见
+3|4|心理与品格|authentic|/o:'thentik/|adj. 真实的；地道的|authentic voice; authentic expression|Write in an authentic voice instead of empty clichés.|用真实的声音写作，远离空洞套话。|名词 authenticity(真实性)
+3|4|心理与品格|visionary|/'vijneri/|adj. 有远见的 n. 远见者|visionary leader; visionary thinking|Visionary thinkers look decades beyond the present.|有远见的思想者目光能穿透数十年。|vision(远见)+ary
+3|4|心理与品格|candid|/'kaendid/|adj. 坦率的；直率的|candid feedback; candid conversation|Candid feedback helps a writer polish every draft.|坦诚的反馈能帮助作者打磨好每一稿。|词根 cand=洁白、坦诚
+3|4|心理与品格|prudent|/'pru:dnt/|adj. 审慎的；精明的|prudent decision; prudent choice|Wang Rong made a prudent judgment by observing details.|王戎通过细致观察做出了审慎判断。|名词 prudence(审慎)
+3|4|心理与品格|integrity|/in'tegreti/|n. 诚实守信；刚正|man of integrity; uphold integrity|Upholding integrity is the hallmark of a gentleman.|坚守正直诚信是君子的立身之本。|高考作文高频核心品质词
+3|5|变化与趋势|inevitable|/in'evitebl/|adj. 不可避免的；必然的|inevitable trend; inevitable result|Growing pains are an inevitable part of youth.|成长的阵痛是青春不可避免的一部分。|in(不)+e+vit(避开)+able
+3|5|变化与趋势|ephemeral|/i'femerel/|adj. 短暂的；瞬息的|ephemeral beauty; ephemeral fame|Spring blossoms hold an ephemeral yet vivid beauty.|春花虽短暂易逝，却绽放得绚丽生动。|epi+hemer(一天) -> 朝生暮死
+3|5|变化与趋势|ubiquitous|/ju:'bikwites/|adj. 无处不在的|ubiquitous presence; become ubiquitous|Smart sensors have become ubiquitous in daily life.|智能传感器在日常生活中已无处不在。|词根 ubiqu=到处
+3|5|变化与趋势|accelerate|/aek'selereit/|v. 加速；促进|accelerate progress; rapid acceleration|Good learning tools accelerate vocabulary mastery.|优秀的学习工具能加速词汇掌握。|ac+celer(快)+ate -> 提速
+3|5|变化与趋势|fluctuate|/'flaktshueit/|v. 波动；起伏|fluctuate sharply; temperature fluctuation|Exam scores may fluctuate, yet real growth endures.|考试分数难免起伏，但真正的成长不会消失。|词根 flu=流动 -> 像波浪起伏
+3|5|变化与趋势|diminish|/di'minish/|v. 减少；减弱|diminish fear; never diminish|Time cannot diminish the brilliance of great classics.|时间无法减损伟大经典的光芒。|di+min(小)+ish -> 变小
+3|5|变化与趋势|flourish|/'flarish/|v. 繁荣；茂盛；兴旺|flourish in; cultural flourishing|Tang poetry flourished in an era of open confidence.|唐诗在开放自信的时代繁荣兴盛。|词根 flor=花 -> 百花齐放
+3|5|变化与趋势|transform|/traens'fo:m/|v. 彻底改变；转化|transform into; digital transformation|Perseverance can transform weakness into strength.|毅力能把短板转化为优势。|trans(跨越)+form(形态) -> 蜕变
+3|5|变化与趋势|evolve|/i'volv/|v. 演变；进化；逐步发展|evolve from; language evolution|Chinese characters evolved gracefully over millennia.|汉字历经数千年优雅演变。|e(出)+volv(滚转) -> 演化展开
+3|5|变化与趋势|adapt|/e'daept/|v. 适应；改编|adapt to; be adapted from|Read widely so you can adapt to unfamiliar topics.|广泛阅读让你从容适应各类陌生话题。|区分 adapt(适应) 与 adopt(采纳/收养)
+3|5|变化与趋势|momentum|/meu'mentem/|n. 势头；动力；动量|gain momentum; keep momentum|Daily twenty-minute reading builds unstoppable momentum.|每天二十分钟阅读会积累势不可挡的势头。|词根 mov/mom=移动 -> 惯性动力
+3|5|变化与趋势|catalyst|/'kaetelist/|n. 催化剂；促进因素|act as a catalyst for|A great mentor often acts as a catalyst for growth.|一位良师往往是人生蜕变的催化剂。|化学与写作双重高频词
+3|5|变化与趋势|threshold|/'threshheuld/|n. 门槛；起点；临界值|on the threshold of|High school stands on the threshold of adulthood.|高中正站在迈向成年的门槛之上。|搭配 on the threshold of 即将步入
+3|5|变化与趋势|transition|/traen'zishn/|n. 过渡；转变|smooth transition; transition period|Clear linking words ensure a smooth transition.|恰当的衔接词保证行文过渡自然。|trans(跨越)+it(走)+ion -> 过渡
+3|5|变化与趋势|emerge|/i'me:dj/|v. 浮现；显现；兴起|emerge from; emerging field|Clear patterns emerge once you review enough examples.|复盘足够多的例句后，规律便会自然浮现。|e(出)+merge(沉) -> 浮出水面
+3|5|变化与趋势|prevail|/pri'veil/|v. 盛行；占优势；获胜|prevail over; prevailing view|Calm reasoning will eventually prevail over panic.|冷静推理终将战胜盲目恐慌。|pre(在前)+vail(力量) -> 胜出
+3|6|高阶写作表达|profound|/pre'faund/|adj. 深刻的；深远的|profound impact; profound wisdom|Classical essays carry profound insights into life.|古文名篇蕴含着深刻的人生洞见。|pro(向前)+found(底) -> 深邃到底
+3|6|高阶写作表达|compelling|/kem'peling/|adj. 引人入胜的；令人信服的|compelling argument; compelling story|Back your essay with one compelling historical example.|用一个令人信服的历史事例支撑你的作文。|动词 compel(促使、令信服)
+3|6|高阶写作表达|indispensable|/indi'spensebl/|adj. 不可或缺的；必需的|be indispensable to/for|Daily review is indispensable to long-term memory.|每日温习对长期记忆不可或缺。|in(不)+dispense(省去)+able
+3|6|高阶写作表达|unprecedented|/an'presedentid/|adj. 史无前例的；空前的|unprecedented scale; unprecedented speed|Students today enjoy unprecedented access to knowledge.|今天的学子享有前所未有的求知条件。|un(无)+precedent(先例)+ed
+3|6|高阶写作表达|remarkable|/ri'ma:kebl/|adj. 非凡的；显著的|remarkable progress; remarkable talent|Steady effort produces remarkable results in a year.|持续努力一年就能收获令人惊叹的成果。|re+mark(标记)+able -> 值得铭记的
+3|6|高阶写作表达|substantial|/seb'staenshl/|adj. 大量的；实质性的|substantial progress; substantial support|She made substantial gains in reading comprehension.|她在阅读理解上取得了实质性进步。|substance(实质)+ial
+3|6|高阶写作表达|meticulous|/me'tikjules/|adj. 一丝不苟的；细致的|meticulous notes; meticulous check|Meticulous proofreading eliminates careless grammar slips.|一丝不苟的检查能消除粗心的语法失误。|高考写作高级替换词，替 careful
+3|6|高阶写作表达|intricate|/'intriket/|adj. 错综复杂的；精巧的|intricate pattern; intricate plot|Ancient mortise-and-tenon joints form intricate structures.|古代榫卯工艺构成了精巧绝伦的结构。|比 complex 更具精致感
+3|6|高阶写作表达|vibrant|/'vaibrent/|adj. 充满活力的；鲜明的|vibrant culture; vibrant colors|The spring campus feels vibrant with young laughter.|春日的校园在欢声笑语中生机勃勃。|词根 vibr=振动 -> 充满生机
+3|6|高阶写作表达|serene|/se'ri:n/|adj. 宁静的；安详的|serene lake; serene mind|A serene evening sky calms a busy mind.|宁静的暮色天空抚平忙碌的心绪。|比 quiet 更有诗意与高级感
+3|6|高阶写作表达|serendipity|/seren'dipiti/|n. 机缘巧合；意外之喜|pure serendipity|Finding an inspiring book on an old shelf is serendipity.|在旧书架上偶遇一本好书真是意外之喜。|英语中最具美感的词汇之一
+3|6|高阶写作表达|endeavor|/in'deve/|n./v. 努力；竭力|scientific endeavor; endeavor to do|Every worthy endeavor begins with a modest first step.|一切值得的事业都始于朴素的第一步。|英式拼写 endeavour
+3|6|高阶写作表达|aspire|/e'spaie/|v. 渴望；立志；追求|aspire to; high aspiration|Young scholars aspire to contribute to human knowledge.|年轻学子立志为人类知识添砖加瓦。|a+spire(呼吸) -> 心向往之
+3|6|高阶写作表达|advocate|/'aedvekeit/|v. 提倡；拥护 n. 倡导者|advocate reading; strong advocate|Educators advocate balancing technology with deep reading.|教育者提倡在科技与深度阅读间取得平衡。|ad(向)+voc(呼喊)+ate
+3|6|高阶写作表达|illuminate|/i'lu:mineit/|v. 照亮；阐明；启发|illuminate the mind; illuminate history|Clear annotations illuminate the hidden beauty of classics.|精当的注释点亮了经典背后隐藏的美。|il+lumin(光)+ate -> 点亮启发
+3|6|高阶写作表达|transcend|/traen'send/|v. 超越；胜过|transcend time; transcend boundaries|Great poetry transcends centuries and speaks to our hearts.|伟大的诗歌穿越千年，直抵人心。|trans(跨越)+scend(攀登) -> 超越
+3|6|高阶写作表达|perseverance|/pe:si'vierens/|n. 毅力；坚持不懈|quiet perseverance; with perseverance|Perseverance turns ordinary talent into extraordinary mastery.|坚持不懈把普通天赋淬炼成非凡造诣。|动词 persevere(锲而不舍)
+3|6|高阶写作表达|eloquence|/'elekwens/|n. 雄辩；口才；文采|natural eloquence|Wide reading quietly shapes grace and eloquence.|广泛阅读悄然涵养出风度与文采。|形容词 eloquent
