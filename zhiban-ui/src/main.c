@@ -298,6 +298,7 @@ static void enter_standby(AppState *st) {
     english_study_stop_audio();
     classical_study_stop_audio();
     storybook_stop_audio();
+    tangshi_stop_audio();
     voice_hud_trigger_abort();
 
     gfx_clear_wallpaper(st->wallpaper_theme);
@@ -725,6 +726,28 @@ static void icon_scroll(int cx, int cy, int s, uint16_t c) {
     gfx_draw_line(cx - w / 2, cy + h / 5, cx + w / 2, cy + h / 5, 2, c);
 }
 
+static void icon_poem(int cx, int cy, int s, uint16_t c) {
+    /* 诗卷与明月：唐诗三百首 */
+    int w = s * 2 / 3, h = s * 2 / 3;
+    gfx_stroke_round_rect(cx - w / 2, cy - h / 2, w, h, 3, 2, c);
+    gfx_draw_line(cx - w / 2 + 4, cy - h / 6, cx + w / 2 - 4, cy - h / 6, 2, c);
+    gfx_draw_line(cx - w / 2 + 4, cy + 2, cx + w / 2 - 4, cy + 2, 2, c);
+    gfx_draw_line(cx - w / 2 + 4, cy + h / 6 + 4, cx + w / 4, cy + h / 6 + 4, 2, c);
+    gfx_fill_circle(cx + w / 4, cy - h / 3, 3, c);
+}
+
+static void icon_erge(int cx, int cy, int s, uint16_t c) {
+    /* 音符与星星：儿歌童谣 */
+    int r = s / 6;
+    gfx_fill_circle(cx - r, cy + r + 2, r, c);
+    gfx_draw_line(cx - r + 1, cy + r + 2, cx - r + 1, cy - r - 2, 2, c);
+    gfx_fill_circle(cx + r + 6, cy + r - 2, r, c);
+    gfx_draw_line(cx + r + 7, cy + r - 2, cx + r + 7, cy - r - 6, 2, c);
+    gfx_draw_line(cx - r + 1, cy - r - 2, cx + r + 7, cy - r - 6, 2, c);
+    gfx_draw_line(cx + s / 4, cy - s / 3, cx + s / 4 + 5, cy - s / 3, 2, c);
+    gfx_draw_line(cx + s / 4 + 2, cy - s / 3 - 3, cx + s / 4 + 2, cy - s / 3 + 3, 2, c);
+}
+
 static void draw_app_icon(int icon_id, int cx, int cy, int s, uint16_t col) {
     switch (icon_id) {
         case 0:  icon_clock(cx, cy, s, col); break;
@@ -748,6 +771,8 @@ static void draw_app_icon(int icon_id, int cx, int cy, int s, uint16_t col) {
         case 18: icon_study(cx, cy, s, col); break;
         case 19: icon_storybook(cx, cy, s, col); break;
         case 20: icon_scroll(cx, cy, s, col); break;
+        case 21: icon_poem(cx, cy, s, col); break;
+        case 22: icon_erge(cx, cy, s, col); break;
         default: gfx_fill_circle(cx, cy, s / 6, col); break;
     }
 }
@@ -760,7 +785,7 @@ typedef struct {
     int icon_id;
 } DesktopAppDef;
 
-#define DESKTOP_APP_COUNT 21
+#define DESKTOP_APP_COUNT 22
 #define HOME_PAGES 4
 
 static const DesktopAppDef g_desktop_apps[DESKTOP_APP_COUNT] = {
@@ -777,7 +802,7 @@ static const DesktopAppDef g_desktop_apps[DESKTOP_APP_COUNT] = {
     {SCREEN_TODO_CAL, "待办日历", "今日待办", 5},
     {SCREEN_SMARTHOME, "智能家居", "局域网设备", 6},
     {SCREEN_NOTIFY, "消息通知", "手机推送", 11},
-    {SCREEN_SYSMON, "电脑副屏", "Mac 实时状态", 10},
+    {SCREEN_TANGSHI, "唐诗三百首", "320首 · 朗读", 21},
     /* 第 3 页：学习成长与媒体 */
     {SCREEN_ENGLISH_STUDY, "英语学堂", "小初高 · 300词精学", 18},
     {SCREEN_CLASSICAL_STUDY, "文言文学堂", "小初高 · 原文/考点", 20},
@@ -788,6 +813,7 @@ static const DesktopAppDef g_desktop_apps[DESKTOP_APP_COUNT] = {
     /* 第 4 页：娱乐与设置 */
     {SCREEN_MOTION_GAME, "体感游戏", "陀螺仪手势", 13},
     {SCREEN_GAME, "经典游戏", "触屏小游戏", 14},
+    {SCREEN_ERGE, "儿歌童谣", "内存卡儿歌 · MP3", 22},
     {SCREEN_SETTINGS, "外观设置", "主题 · 亮度", 15}
 };
 
@@ -1055,6 +1081,8 @@ static void handle_home_event(AppState *st, const TouchEvent *ev) {
                 case SCREEN_SMARTHOME: smarthome_reload(); break;
                 case SCREEN_TRANSLATE: translate_reload(); break;
                 case SCREEN_VIDEO:     video_reload(); break;
+                case SCREEN_TANGSHI:   tangshi_reload(); break;
+                case SCREEN_ERGE:      erge_reload(); break;
                 case SCREEN_FILES:     files_init(); break;
                 default: break;
             }
@@ -1188,7 +1216,8 @@ int main(int argc, char **argv) {
     todo_init();
     smarthome_init();
     notify_init();
-    sysmon_init();
+    tangshi_init();
+    erge_init();
     flashcard_init();
     english_study_init();
     classical_study_init();
@@ -1303,7 +1332,6 @@ int main(int argc, char **argv) {
 
         web_ctrl_tick(&st);
         notify_bg_tick(&st);
-        sysmon_bg_tick(&st);
         weather_tick(&st);
         clock_alarm_bg_tick(&st);
         elder_med_bg_tick(&st);
@@ -1323,6 +1351,8 @@ int main(int argc, char **argv) {
             if (prev_screen == SCREEN_ENGLISH_STUDY) english_study_stop_audio();
             if (prev_screen == SCREEN_CLASSICAL_STUDY) classical_study_stop_audio();
             if (prev_screen == SCREEN_STORYBOOK) storybook_stop_audio();
+            if (prev_screen == SCREEN_TANGSHI) tangshi_stop_audio();
+            if (prev_screen == SCREEN_ERGE) erge_stop_audio();
             if (prev_screen == SCREEN_VIDEO) video_pause_if_playing();
             prev_screen = st.screen;
         }
@@ -1338,6 +1368,8 @@ int main(int argc, char **argv) {
             english_study_stop_audio();
             classical_study_stop_audio();
             storybook_stop_audio();
+            tangshi_stop_audio();
+            erge_stop_audio();
         }
 
         for (int i = 0; i < nev && !g_standby; i++) {
@@ -1414,7 +1446,8 @@ int main(int argc, char **argv) {
                 case SCREEN_TODO_CAL:    todo_handle_event(&st, &evs[i]); break;
                 case SCREEN_SMARTHOME:   smarthome_handle_event(&st, &evs[i]); break;
                 case SCREEN_NOTIFY:      notify_handle_event(&st, &evs[i]); break;
-                case SCREEN_SYSMON:      sysmon_handle_event(&st, &evs[i]); break;
+                case SCREEN_TANGSHI:     tangshi_handle_event(&st, &evs[i]); break;
+                case SCREEN_ERGE:        erge_handle_event(&st, &evs[i]); break;
                 case SCREEN_FLASHCARD:       flashcard_handle_event(&st, &evs[i]); break;
                 case SCREEN_ENGLISH_STUDY:   english_study_handle_event(&st, &evs[i]); break;
                 case SCREEN_CLASSICAL_STUDY: classical_study_handle_event(&st, &evs[i]); break;
@@ -1442,7 +1475,8 @@ int main(int argc, char **argv) {
             case SCREEN_TRANSLATE:   translate_tick(&st); break;
             case SCREEN_PHOTOS:      photos_tick(&st); break;
             case SCREEN_VIDEO:       video_tick(&st); break;
-            case SCREEN_SYSMON:          sysmon_tick(&st); break;
+            case SCREEN_TANGSHI:         tangshi_tick(&st); break;
+            case SCREEN_ERGE:            erge_tick(&st); break;
             case SCREEN_ENGLISH_STUDY:   english_study_tick(&st); break;
             case SCREEN_CLASSICAL_STUDY: classical_study_tick(&st); break;
             case SCREEN_STORYBOOK:       storybook_tick(&st); break;
@@ -1476,7 +1510,8 @@ int main(int argc, char **argv) {
                 case SCREEN_TODO_CAL:    todo_render(&st); break;
                 case SCREEN_SMARTHOME:   smarthome_render(&st); break;
                 case SCREEN_NOTIFY:      notify_render(&st); break;
-                case SCREEN_SYSMON:      sysmon_render(&st); break;
+                case SCREEN_TANGSHI:     tangshi_render(&st); break;
+                case SCREEN_ERGE:        erge_render(&st); break;
                 case SCREEN_FLASHCARD:       flashcard_render(&st); break;
                 case SCREEN_ENGLISH_STUDY:   english_study_render(&st); break;
                 case SCREEN_CLASSICAL_STUDY: classical_study_render(&st); break;
@@ -1524,7 +1559,8 @@ int main(int argc, char **argv) {
     classical_study_shutdown();
     english_study_shutdown();
     flashcard_shutdown();
-    sysmon_shutdown();
+    tangshi_shutdown();
+    erge_shutdown();
     notify_shutdown();
     smarthome_shutdown();
     todo_shutdown();

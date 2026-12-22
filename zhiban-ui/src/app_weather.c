@@ -1,45 +1,31 @@
 #include "apps.h"
 #include "net_http.h"
 
+#include <ctype.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
-typedef struct {
-    const char *name;
-    double lat;
-    double lon;
-} CityPreset;
-
-#define CITY_COUNT 16
-static const CityPreset g_cities[CITY_COUNT] = {
-    {"自动定位", 0.0, 0.0},
-    {"西安", 34.2658, 108.9541},
-    {"北京", 39.9042, 116.4074},
-    {"上海", 31.2304, 121.4737},
-    {"广州", 23.1291, 113.2644},
-    {"深圳", 22.5431, 114.0579},
-    {"成都", 30.5728, 104.0668},
-    {"杭州", 30.2741, 120.1551},
-    {"武汉", 30.5928, 114.3055},
-    {"南京", 32.0603, 118.7969},
-    {"重庆", 29.5630, 106.5516},
-    {"天津", 39.3434, 117.3616},
-    {"长沙", 28.2282, 112.9388},
-    {"郑州", 34.7466, 113.6254},
-    {"沈阳", 41.8057, 123.4315},
-    {"乌鲁木齐", 43.8256, 87.6168}
-};
-
 #define WEATHER_CONF "/mnt/udisk/weather.conf"
 #define HOUR_SHOW 24
 #define DAY_SHOW 4
 
 static pthread_mutex_t g_wlock = PTHREAD_MUTEX_INITIALIZER;
-static int g_city_idx = 0;
 static volatile int g_fetching = 0;
+
+/* 城市定位：默认 IP 自动定位；用户可手动输入城市名（拼音/英文）后保存 */
+static int    g_city_manual = 0;
+static char   g_city_cfg_name[48] = "";
+static double g_city_lat = 0.0, g_city_lon = 0.0;
+
+/* 手动输入城市面板 */
+static int    g_input_open = 0;
+static char   g_input[40] = "";
+static volatile int g_geocoding = 0;
+static char   g_geo_err[64] = "";
+static const char *g_kb_rows[3] = {"QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"};
 static int g_has_data = 0;
 static int g_dirty = 0;
 static int g_tab = 0; /* 0 实时 1 逐时 2 详情 */
@@ -189,30 +175,132 @@ static int parse_array_strs(const char *arr_start, char *out, int out_stride, in
 static void weather_load_city(void) {
     FILE *f = fopen(WEATHER_CONF, "r");
     if (!f) return;
-    int idx = 0;
-    if (fscanf(f, "%d", &idx) == 1 && idx >= 0 && idx < CITY_COUNT) g_city_idx = idx;
+    char line[160];
+    if (fgets(line, sizeof(line), f)) {
+        char *nl = strpbrk(line, "\r\n");
+        if (nl) *nl = '\0';
+        char *fld[4];
+        int n = 0;
+        fld[n++] = line;
+        for (char *p = line; *p && n < 4; p++) {
+            if (*p == '|') { *p = '\0'; fld[n++] = p + 1; }
+        }
+        if (n >= 4 && atoi(fld[0]) == 1 && fld[1][0]) {
+            g_city_manual = 1;
+            snprintf(g_city_cfg_name, sizeof(g_city_cfg_name), "%s", fld[1]);
+            g_city_lat = atof(fld[2]);
+            g_city_lon = atof(fld[3]);
+        }
+    }
     fclose(f);
 }
 
 static void weather_save_city(void) {
     FILE *f = fopen(WEATHER_CONF, "w");
     if (!f) return;
-    fprintf(f, "%d\n", g_city_idx);
+    if (g_city_manual)
+        fprintf(f, "1|%s|%.4f|%.4f\n", g_city_cfg_name, g_city_lat, g_city_lon);
+    else
+        fprintf(f, "0||0|0\n");
     fclose(f);
 }
 
+static void url_encode_str(const char *src, char *dst, size_t cap) {
+    static const char hex[] = "0123456789ABCDEF";
+    size_t j = 0;
+    for (size_t i = 0; src[i] && j + 4 < cap; i++) {
+        unsigned char c = (unsigned char)src[i];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') {
+            dst[j++] = (char)c;
+        } else if (c == ' ') {
+            dst[j++] = '+';
+        } else {
+            dst[j++] = '%'; dst[j++] = hex[(c >> 4) & 0xF]; dst[j++] = hex[c & 0xF];
+        }
+    }
+    dst[j] = '\0';
+}
+
+static void start_fetch(void);
+
+static void *geo_thread(void *arg) {
+    char *q = (char *)arg;
+    char *buf = (char *)malloc(8192);
+    if (!buf) { free(q); g_geocoding = 0; return NULL; }
+    char enc[200], url[420];
+    url_encode_str(q, enc, sizeof(enc));
+    snprintf(url, sizeof(url),
+             "http://geocoding-api.open-meteo.com/v1/search?name=%s&count=1&language=zh&format=json",
+             enc);
+    int st = http_get(url, buf, 8192);
+    char name[48] = "";
+    double lat = 0, lon = 0;
+    if (st == 200 &&
+        json_find_str(buf, "name", name, sizeof(name)) == 0 && name[0] &&
+        json_find_num(buf, "latitude", &lat) == 0 &&
+        json_find_num(buf, "longitude", &lon) == 0) {
+        pthread_mutex_lock(&g_wlock);
+        g_city_manual = 1;
+        snprintf(g_city_cfg_name, sizeof(g_city_cfg_name), "%s", name);
+        g_city_lat = lat;
+        g_city_lon = lon;
+        pthread_mutex_unlock(&g_wlock);
+        weather_save_city();
+        g_input_open = 0;
+        g_geo_err[0] = '\0';
+        g_geocoding = 0;
+        g_dirty = 1;
+        free(buf); free(q);
+        start_fetch();
+        return NULL;
+    }
+    snprintf(g_geo_err, sizeof(g_geo_err), "未找到该城市，请用拼音/英文重试");
+    g_geocoding = 0;
+    g_dirty = 1;
+    free(buf); free(q);
+    return NULL;
+}
+
+static void start_geocode(void) {
+    if (g_geocoding || !g_input[0]) return;
+    g_geocoding = 1;
+    g_geo_err[0] = '\0';
+    char *q = (char *)malloc(strlen(g_input) + 1);
+    if (!q) { g_geocoding = 0; return; }
+    strcpy(q, g_input);
+    pthread_t th;
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&th, &attr, geo_thread, q) != 0) {
+        g_geocoding = 0;
+        free(q);
+    }
+    pthread_attr_destroy(&attr);
+}
+
 static void *weather_fetch_thread(void *arg) {
-    int cidx = (int)(intptr_t)arg;
+    (void)arg;
     char *buf = (char *)malloc(24576);
     char *aqi_buf = (char *)malloc(4096);
     if (!buf) { g_fetching = 0; free(aqi_buf); return NULL; }
 
-    double lat = g_cities[cidx].lat;
-    double lon = g_cities[cidx].lon;
-    char city[48];
-    snprintf(city, sizeof(city), "%s", g_cities[cidx].name);
+    int manual = 0;
+    char mname[48] = "";
+    double lat = 0.0, lon = 0.0;
+    pthread_mutex_lock(&g_wlock);
+    manual = g_city_manual;
+    snprintf(mname, sizeof(mname), "%s", g_city_cfg_name);
+    lat = g_city_lat;
+    lon = g_city_lon;
+    pthread_mutex_unlock(&g_wlock);
 
-    if (cidx == 0) {
+    char city[48];
+    if (manual && mname[0] && (lat != 0.0 || lon != 0.0)) {
+        snprintf(city, sizeof(city), "%s", mname);
+    } else {
+        snprintf(city, sizeof(city), "定位中...");
         int st0 = http_get("http://ip-api.com/json/?lang=zh-CN", buf, 24576);
         if (st0 == 200) {
             char ctmp[48] = "";
@@ -388,16 +476,10 @@ static void start_fetch(void) {
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-    if (pthread_create(&th, &attr, weather_fetch_thread, (void *)(intptr_t)g_city_idx) != 0) {
+    if (pthread_create(&th, &attr, weather_fetch_thread, NULL) != 0) {
         g_fetching = 0;
     }
     pthread_attr_destroy(&attr);
-}
-
-static void weather_cycle_city(int delta) {
-    g_city_idx = (g_city_idx + delta + CITY_COUNT) % CITY_COUNT;
-    weather_save_city();
-    start_fetch();
 }
 
 void weather_init(void) {
@@ -417,40 +499,99 @@ void weather_get_brief(char *out, size_t len) {
     pthread_mutex_unlock(&g_wlock);
 }
 
-static void get_weather_rects(Rect *b_prev, Rect *b_city, Rect *b_next, Rect *rf, Rect tabs[3]) {
+static void get_weather_rects(Rect *b_city, Rect *rf, Rect tabs[3]) {
     int w = gfx_width();
     int y = TOPBAR_H + 10;
-    *b_prev = (Rect){26, y, 40, 44};
-    *b_city = (Rect){74, y, 150, 44};
-    *b_next = (Rect){228, y, 40, 44};
+    *b_city = (Rect){26, y, 250, 44};
     *rf     = (Rect){w - 26 - 90, y, 90, 44};
-    int ty = y;
     int tx = 300;
-    for (int i = 0; i < 3; i++) tabs[i] = (Rect){tx + i * 100, ty, 100, 44};
+    for (int i = 0; i < 3; i++) tabs[i] = (Rect){tx + i * 100, y, 100, 44};
+}
+
+/* 手动输入城市：键盘与按钮布局 */
+static void get_kb_key_rect(int r, int c, Rect *out) {
+    int w = gfx_width();
+    const char *row = g_kb_rows[r];
+    int len = (int)strlen(row);
+    int kw = 64, gap = 6, kh = 52;
+    int total = len * kw + (len - 1) * gap;
+    int ox = (w - total) / 2;
+    int y0 = TOPBAR_H + 118;
+    *out = (Rect){ox + c * (kw + gap), y0 + r * (kh + 8), kw, kh};
+}
+
+static void get_kb_func_rects(Rect *spc, Rect *del, Rect *clr, Rect *auto_b, Rect *ok, Rect *cancel) {
+    int w = gfx_width();
+    int y = TOPBAR_H + 118 + 3 * 60 + 4;
+    *spc = (Rect){20, y, 280, 44};
+    *del = (Rect){310, y, 130, 44};
+    *clr = (Rect){450, y, 110, 44};
+    int by = y + 52;
+    *auto_b = (Rect){20, by, 190, 44};
+    *cancel = (Rect){220, by, 150, 44};
+    *ok = (Rect){w - 20 - 250, by, 250, 44};
 }
 
 void weather_handle_event(AppState *st, const TouchEvent *ev) {
-    if (ev->type == TOUCH_SWIPE_LEFT) {
-        weather_cycle_city(1);
-        st->need_redraw = 1;
-        return;
-    }
-    if (ev->type == TOUCH_SWIPE_RIGHT) {
-        weather_cycle_city(-1);
-        st->need_redraw = 1;
-        return;
-    }
     if (ev->type != TOUCH_TAP) return;
+
+    if (g_input_open) {
+        Rect spc, del, clr, auto_b, ok, cancel;
+        get_kb_func_rects(&spc, &del, &clr, &auto_b, &ok, &cancel);
+        for (int r = 0; r < 3; r++) {
+            const char *row = g_kb_rows[r];
+            int len = (int)strlen(row);
+            for (int c = 0; c < len; c++) {
+                Rect kr;
+                get_kb_key_rect(r, c, &kr);
+                if (rect_contains(kr, ev->x, ev->y)) {
+                    size_t n = strlen(g_input);
+                    if (n + 1 < sizeof(g_input)) {
+                        g_input[n] = (char)tolower((unsigned char)row[c]);
+                        g_input[n + 1] = '\0';
+                    }
+                    st->need_redraw = 1;
+                    return;
+                }
+            }
+        }
+        if (rect_contains(spc, ev->x, ev->y)) {
+            size_t n = strlen(g_input);
+            if (n + 1 < sizeof(g_input)) { g_input[n] = ' '; g_input[n + 1] = '\0'; }
+        } else if (rect_contains(del, ev->x, ev->y)) {
+            size_t n = strlen(g_input);
+            if (n > 0) g_input[n - 1] = '\0';
+        } else if (rect_contains(clr, ev->x, ev->y)) {
+            g_input[0] = '\0';
+        } else if (rect_contains(auto_b, ev->x, ev->y)) {
+            pthread_mutex_lock(&g_wlock);
+            g_city_manual = 0;
+            g_city_cfg_name[0] = '\0';
+            g_city_lat = 0.0; g_city_lon = 0.0;
+            pthread_mutex_unlock(&g_wlock);
+            weather_save_city();
+            g_input_open = 0;
+            g_geo_err[0] = '\0';
+            start_fetch();
+        } else if (rect_contains(ok, ev->x, ev->y)) {
+            start_geocode();
+        } else if (rect_contains(cancel, ev->x, ev->y)) {
+            g_input_open = 0;
+            g_geo_err[0] = '\0';
+        }
+        st->need_redraw = 1;
+        return;
+    }
+
     if (app_handle_topbar_tap(st, ev->x, ev->y, 1)) return;
 
-    Rect b_prev, b_city, b_next, rf, tabs[3];
-    get_weather_rects(&b_prev, &b_city, &b_next, &rf, tabs);
+    Rect b_city, rf, tabs[3];
+    get_weather_rects(&b_city, &rf, tabs);
 
-    if (rect_contains(b_prev, ev->x, ev->y)) {
-        weather_cycle_city(-1);
-        st->need_redraw = 1;
-    } else if (rect_contains(b_next, ev->x, ev->y) || rect_contains(b_city, ev->x, ev->y)) {
-        weather_cycle_city(1);
+    if (rect_contains(b_city, ev->x, ev->y)) {
+        g_input_open = 1;
+        g_input[0] = '\0';
+        g_geo_err[0] = '\0';
         st->need_redraw = 1;
     } else if (rect_contains(rf, ev->x, ev->y)) {
         start_fetch();
@@ -726,30 +867,61 @@ static void render_tab_detail(AppState *st, int y, int w, int h) {
     gfx_draw_text(26, r3 + 30, tip, 14, UI->muted);
 }
 
+static void render_city_input(void) {
+    int w = gfx_width(), h = gfx_height();
+    gfx_fill_rect(0, TOPBAR_H, w, h - TOPBAR_H, UI->bg_top);
+    gfx_draw_text_bold(24, TOPBAR_H + 8, "输入城市（拼音/英文，如 beijing）", 18, UI->ink);
+
+    Rect inp = {20, TOPBAR_H + 38, w - 40, 50};
+    gfx_fill_round_rect(inp.x, inp.y, inp.w, inp.h, 10, UI->surface);
+    gfx_stroke_round_rect(inp.x, inp.y, inp.w, inp.h, 10, 2, UI->accent);
+    if (g_input[0]) gfx_draw_text_bold(inp.x + 14, inp.y + 11, g_input, 24, UI->ink);
+    else gfx_draw_text(inp.x + 14, inp.y + 14, "点击下方键盘输入…", 18, UI->muted);
+
+    if (g_geo_err[0]) gfx_draw_text(inp.x, inp.y + 54, g_geo_err, 14, UI->danger);
+    else if (g_geocoding) gfx_draw_text(inp.x, inp.y + 54, "正在查询城市…", 14, UI->accent);
+
+    for (int r = 0; r < 3; r++) {
+        const char *row = g_kb_rows[r];
+        int len = (int)strlen(row);
+        for (int c = 0; c < len; c++) {
+            Rect kr;
+            get_kb_key_rect(r, c, &kr);
+            char key[2] = {(char)tolower((unsigned char)row[c]), 0};
+            ui_btn(kr, key, UI_BTN_QUIET, 0, 18);
+        }
+    }
+
+    Rect spc, del, clr, auto_b, ok, cancel;
+    get_kb_func_rects(&spc, &del, &clr, &auto_b, &ok, &cancel);
+    ui_btn(spc, "空格", UI_BTN_QUIET, 0, 15);
+    ui_btn(del, "退格", UI_BTN_QUIET, 0, 15);
+    ui_btn(clr, "清空", UI_BTN_QUIET, 0, 15);
+    ui_btn(auto_b, "IP 自动定位", UI_BTN_GHOST, 0, 15);
+    ui_btn(cancel, "取消", UI_BTN_GHOST, 0, 15);
+    ui_btn(ok, g_geocoding ? "查询中…" : "确定", UI_BTN_PRIMARY, 0, 15);
+}
+
 void weather_render(AppState *st) {
     gfx_clear_wallpaper(st->wallpaper_theme);
     app_draw_topbar(st, "天气", 1);
 
+    if (g_input_open) {
+        render_city_input();
+        return;
+    }
+
     int w = gfx_width(), h = gfx_height();
-    Rect b_prev, b_city, b_next, rf, tabs[3];
-    get_weather_rects(&b_prev, &b_city, &b_next, &rf, tabs);
+    Rect b_city, rf, tabs[3];
+    get_weather_rects(&b_city, &rf, tabs);
 
-    /* 城市：< 城市名 > 是一条纯文字控件，刷新留在右侧 */
-    int cx = b_prev.x + 18, cy = b_prev.y + 22;
-    gfx_fill_circle(cx, cy, 17, UI->surface);
-    gfx_stroke_circle(cx, cy, 17, 1, UI->hairline);
-    gfx_draw_line(cx + 3, cy - 5, cx - 2, cy, 1, UI->ink_soft);
-    gfx_draw_line(cx - 2, cy, cx + 3, cy + 5, 1, UI->ink_soft);
-
-    char clbl[64];
-    snprintf(clbl, sizeof(clbl), "%s", g_cities[g_city_idx].name);
-    gfx_draw_text_bold(b_city.x, b_city.y + 10, clbl, 19, UI->ink);
-
-    int nx = b_next.x + 6, ny = b_next.y + 22;
-    gfx_fill_circle(nx, ny, 17, UI->surface);
-    gfx_stroke_circle(nx, ny, 17, 1, UI->hairline);
-    gfx_draw_line(nx - 3, ny - 5, nx + 2, ny, 1, UI->ink_soft);
-    gfx_draw_line(nx + 2, ny, nx - 3, ny + 5, 1, UI->ink_soft);
+    /* 城市：点击可手动输入；默认 IP 自动定位 */
+    gfx_fill_round_rect(b_city.x, b_city.y + 4, b_city.w, b_city.h - 8, 8, UI->surface);
+    gfx_stroke_round_rect(b_city.x, b_city.y + 4, b_city.w, b_city.h - 8, 8, 1, UI->hairline);
+    char clbl[80];
+    snprintf(clbl, sizeof(clbl), "%s  ▾", g_city_name);
+    gfx_draw_text_bold(b_city.x + 12, b_city.y + 10, clbl, 18, UI->ink);
+    gfx_draw_text(b_city.x + b_city.w - 46, b_city.y + 13, g_city_manual ? "手动" : "定位", 12, UI->muted);
 
     ui_btn(rf, g_fetching ? "更新中" : "刷新", UI_BTN_GHOST, 0, 16);
 

@@ -60,6 +60,8 @@ static void render_screen_by_id(AppState *st, ScreenId id) {
         case SCREEN_SMARTHOME: smarthome_render(st); break;
         case SCREEN_NOTIFY: notify_render(st); break;
         case SCREEN_SYSMON: sysmon_render(st); break;
+        case SCREEN_TANGSHI: tangshi_render(st); break;
+        case SCREEN_ERGE: erge_render(st); break;
         case SCREEN_FLASHCARD: flashcard_render(st); break;
         case SCREEN_ENGLISH_STUDY: english_study_render(st); break;
         case SCREEN_CLASSICAL_STUDY: classical_study_render(st); break;
@@ -95,6 +97,8 @@ static void tap(AppState *st, int x, int y) {
     case SCREEN_CLASSICAL_STUDY: classical_study_handle_event(st, &ev); break;
     case SCREEN_STORYBOOK: storybook_handle_event(st, &ev); break;
     case SCREEN_SETTINGS: settings_handle_event(st, &ev); break;
+    case SCREEN_TANGSHI: tangshi_handle_event(st, &ev); break;
+    case SCREEN_ERGE: erge_handle_event(st, &ev); break;
     default: break;
     }
 }
@@ -148,6 +152,8 @@ int main(int argc, char **argv) {
     english_study_init();
     classical_study_init();
     storybook_init();
+    tangshi_init();
+    erge_init();
     fm_init();
     zen_init();
     if (!strcmp(what, "screens")) {
@@ -218,7 +224,7 @@ int main(int argc, char **argv) {
         extern void zb_preview_home(AppState *st, int page, int theme);
         const char *th = getenv("ZB_THEME");
         int theme = th ? atoi(th) : 0;
-        for (int pg = 0; pg < 3; pg++) {
+        for (int pg = 0; pg < 4; pg++) {
             new_state(&st, SCREEN_HOME);
             zb_preview_home(&st, pg, theme);
             snprintf(path, sizeof(path), "%s/home_t%d_p%d.ppm", outdir, theme, pg);
@@ -275,6 +281,19 @@ int main(int argc, char **argv) {
             snprintf(path, sizeof(path), "%s/weather%d.ppm", outdir, tab);
             finish(path);
         }
+    }
+    if (!strcmp(what, "all") || !strcmp(what, "tangshi")) {
+        new_state(&st, SCREEN_TANGSHI);
+        tangshi_render(&st);
+        snprintf(path, sizeof(path), "%s/tangshi_list.ppm", outdir); finish(path);
+        tap(&st, 200, TOPBAR_H + 100);
+        tangshi_render(&st);
+        snprintf(path, sizeof(path), "%s/tangshi_detail.ppm", outdir); finish(path);
+    }
+    if (!strcmp(what, "all") || !strcmp(what, "erge")) {
+        new_state(&st, SCREEN_ERGE);
+        erge_render(&st);
+        snprintf(path, sizeof(path), "%s/erge.ppm", outdir); finish(path);
     }
     if (!strcmp(what, "all") || !strcmp(what, "fm")) {
         new_state(&st, SCREEN_FM);

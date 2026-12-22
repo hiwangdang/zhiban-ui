@@ -1,0 +1,8 @@
+# 儿歌童谣自动下载清单（示例）
+# 用法：把本文件复制到内存卡 /mnt/card/erge/list.txt（或 U 盘 /mnt/udisk/erge/list.txt）
+# 格式：每行一首 —— 歌名|音频直链（http:// 开头、能直接下载 MP3 的地址）
+# 设备首次进入「儿歌童谣」且目录为空时，会自动下载缺失的歌曲到 /mnt/card/erge/歌名.mp3
+# 以 # 开头的行为注释，可自行增删
+小星星|http://example.com/erge/xiaoxingxing.mp3
+两只老虎|http://example.com/erge/liangzhilaohu.mp3
+拔萝卜|http://example.com/erge/baluobo.mp3

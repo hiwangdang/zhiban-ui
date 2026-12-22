@@ -42,7 +42,11 @@ typedef enum {
     SCREEN_ELDER_FAMILY,
     SCREEN_ELDER_NEWS,
     SCREEN_ELDER_MEMOIR,
-    SCREEN_ELDER_BRAIN
+    SCREEN_ELDER_BRAIN,
+    /* 唐诗三百首（替换原电脑副屏入口） */
+    SCREEN_TANGSHI,
+    /* 儿歌童谣（内存卡 MP3） */
+    SCREEN_ERGE
 } ScreenId;
 
 #define TOPBAR_H 66
@@ -211,6 +215,24 @@ void sysmon_bg_tick(AppState *st);
 void sysmon_handle_event(AppState *st, const TouchEvent *ev);
 void sysmon_tick(AppState *st);
 void sysmon_render(AppState *st);
+
+/* 12b. Tang Poems 300 */
+void tangshi_init(void);
+void tangshi_shutdown(void);
+void tangshi_reload(void);
+void tangshi_stop_audio(void);
+void tangshi_handle_event(AppState *st, const TouchEvent *ev);
+void tangshi_tick(AppState *st);
+void tangshi_render(AppState *st);
+
+/* 12c. Children's Songs (memory card MP3) */
+void erge_init(void);
+void erge_shutdown(void);
+void erge_reload(void);
+void erge_stop_audio(void);
+void erge_handle_event(AppState *st, const TouchEvent *ev);
+void erge_tick(AppState *st);
+void erge_render(AppState *st);
 
 /* 13. Study Flashcards (with real voice pronunciation) */
 void flashcard_init(void);
