@@ -1,6 +1,8 @@
 #include "apps.h"
 #include "elder_common.h"
 #include "voice_hud.h"
+#include "home_assets.h"
+#include <math.h>
 
 #include <arpa/inet.h>
 #include <ifaddrs.h>
@@ -1014,10 +1016,150 @@ static void render_home(const AppState *st) {
 
 int g_home_rail = 0;
 
+/* ================== 可爱卡通风主界面（背景 + 悬浮 8 图标） ================== */
+typedef struct {
+    ScreenId screen;
+    const char *label;
+    const unsigned short *icon;
+    uint16_t card_bg;
+} CuteHomeDef;
+
+static const CuteHomeDef g_cute_apps[8] = {
+    {SCREEN_ENGLISH_STUDY,   "学习", NULL, rgb565(255, 242, 205)},
+    {SCREEN_CLASSICAL_STUDY, "课程", NULL, rgb565(220, 240, 255)},
+    {SCREEN_AUDIO_ZEN,       "影音", NULL, rgb565(255, 225, 235)},
+    {SCREEN_GAME,            "游戏", NULL, rgb565(232, 225, 255)},
+    {SCREEN_EBOOK,           "听读", NULL, rgb565(220, 248, 235)},
+    {SCREEN_TRANSLATE,       "工具", NULL, rgb565(255, 232, 215)},
+    {SCREEN_AI_HUB,          "伙伴", NULL, rgb565(255, 238, 210)},
+    {SCREEN_SETTINGS,        "设置", NULL, rgb565(225, 238, 252)},
+};
+
+#define CUTE_X(v) ((int)((v) * w / 800))
+#define CUTE_Y(v) ((int)((v) * h / 480))
+
+static void cute_get_layout(Rect cards[8], Rect *pill) {
+    int w = gfx_width(), h = gfx_height();
+    int pad = CUTE_X(34), gap = CUTE_X(18);
+    int tw = (w - pad * 2 - gap * 3) / 4;
+    int th = CUTE_Y(104);
+    int top = CUTE_Y(208);
+    for (int i = 0; i < 8; i++) {
+        int r = i / 4, c = i % 4;
+        cards[i] = (Rect){pad + c * (tw + gap), top + r * (th + gap), tw, th};
+    }
+    *pill = (Rect){cards[3].x + tw - CUTE_X(120), top - CUTE_Y(46), CUTE_X(124), CUTE_Y(38)};
+}
+
+static void cute_draw_wifi(int cx, int cy, uint16_t col, int connected) {
+    /* 三段圆弧 + 圆点，仅图标无文字 */
+    for (int k = 0; k < 3; k++) {
+        int r = 8 + k * 7;
+        int px_prev = 0, py_prev = 0;
+        for (int a = -145; a <= -35; a += 10) {
+            double rad = a * 3.14159265 / 180.0;
+            int px = cx + (int)(cos(rad) * r);
+            int py = cy + (int)(sin(rad) * r) + 12;
+            if (a > -145) gfx_draw_line(px_prev, py_prev, px, py, 3, col);
+            px_prev = px; py_prev = py;
+        }
+    }
+    gfx_fill_circle(cx, cy + 11, 3, col);
+    if (!connected) {
+        gfx_draw_line(cx - 14, cy + 20, cx + 14, cy - 6, 3, col);
+    }
+}
+
+static void render_home_cute(const AppState *st) {
+    int w = gfx_width(), h = gfx_height();
+    gfx_blit_rgb565(0, 0, w, h, home_assets_get(0), 400, 240);
+
+    /* 顶部透明状态栏：Wi-Fi 图标 + 电量数字 */
+    int connected = (st->ip_addr[0] != '\0');
+    uint16_t white = rgb565(255, 255, 255);
+    cute_draw_wifi(CUTE_X(36), CUTE_Y(14), connected ? white : rgb565(215, 235, 245), connected);
+    int pct = st->battery_pct;
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    uint16_t bcol = (pct <= 20) ? rgb565(255, 110, 100) : rgb565(130, 240, 160);
+    gfx_stroke_round_rect(w - CUTE_X(128), CUTE_Y(18), CUTE_X(32), CUTE_Y(22), 5, 2, white);
+    gfx_fill_rect(w - CUTE_X(94), CUTE_Y(25), 3, 8, white);
+    gfx_fill_round_rect(w - CUTE_X(125), CUTE_Y(21), CUTE_X(26 * pct / 100), CUTE_Y(16), 3, bcol);
+    char pstr[16];
+    snprintf(pstr, sizeof(pstr), "%d%%", pct);
+    gfx_draw_text_bold(w - CUTE_X(88), CUTE_Y(18), pstr, 20, white);
+
+    /* 大时钟与日期 */
+    time_t now = time(NULL);
+    struct tm tmv;
+    localtime_r(&now, &tmv);
+    char clk[16], date_s[48];
+    snprintf(clk, sizeof(clk), "%02d:%02d", tmv.tm_hour, tmv.tm_min);
+    static const char *wd[7] = {"日", "一", "二", "三", "四", "五", "六"};
+    snprintf(date_s, sizeof(date_s), "%d月%d日 星期%s", tmv.tm_mon + 1, tmv.tm_mday, wd[tmv.tm_wday]);
+    gfx_draw_text_bold(CUTE_X(36), CUTE_Y(74), clk, 60, white);
+    gfx_draw_text(CUTE_X(40), CUTE_Y(145), date_s, 22, white);
+
+    /* 8 个悬浮卡片 */
+    Rect cards[8], pill;
+    cute_get_layout(cards, &pill);
+    int tdown = 0, tx = 0, ty = 0;
+    touch_get_state(&tdown, &tx, &ty);
+    for (int i = 0; i < 8; i++) {
+        Rect r = cards[i];
+        int pressed = (tdown && !voice_hud_is_active() && rect_contains(r, tx, ty));
+        int x = r.x, y = r.y + (pressed ? 2 : 0);
+        gfx_fill_round_rect(x, y, r.w, r.h, 28, g_cute_apps[i].card_bg);
+        gfx_stroke_round_rect(x, y, r.w, r.h, 28, 3, white);
+        gfx_fill_circle(x + 14, y + 14, 4, white);
+        int ic = 48;
+        gfx_blit_rgb565(x + (r.w - ic) / 2, y + 10, ic, ic, home_assets_get(1 + i), 48, 48);
+        gfx_draw_text_centered((Rect){x, y + 65, r.w, 30}, g_cute_apps[i].label, 20, rgb565(50, 75, 95));
+    }
+
+    /* 游戏上方「找小智」悬浮胶囊 */
+    gfx_fill_round_rect(pill.x, pill.y, pill.w, pill.h, 19, rgb565(0, 185, 160));
+    gfx_stroke_round_rect(pill.x, pill.y, pill.w, pill.h, 19, 2, white);
+    gfx_blit_rgb565(pill.x + 8, pill.y + 4, 30, 30, home_assets_get(9), 30, 30);
+    gfx_draw_text_bold(pill.x + 42, pill.y + 9, "找小智", 20, white);
+}
+
+static int handle_home_event_cute(AppState *st, const TouchEvent *ev) {
+    if (ev->type == TOUCH_SWIPE_LEFT || ev->type == TOUCH_SWIPE_RIGHT) return 1;
+    if (app_handle_topbar_tap(st, ev->x, ev->y, 0)) return 1;
+    if (ev->type != TOUCH_TAP) return 1;
+
+    Rect cards[8], pill;
+    cute_get_layout(cards, &pill);
+    if (rect_contains(pill, ev->x, ev->y)) {
+        fm_pause_if_playing();
+        zen_pause_if_playing();
+        voice_hud_trigger_wakeup(st->now_ms);
+        st->need_redraw = 1;
+        return 1;
+    }
+    for (int i = 0; i < 8; i++) {
+        if (rect_contains(cards[i], ev->x, ev->y)) {
+            ScreenId next = g_cute_apps[i].screen;
+            st->screen = next;
+            switch (next) {
+                case SCREEN_EBOOK:           ebook_reload(); break;
+                case SCREEN_AUDIO_ZEN:       zen_reload(); break;
+                case SCREEN_ENGLISH_STUDY:   english_study_reload(); break;
+                case SCREEN_CLASSICAL_STUDY: classical_study_reload(); break;
+                case SCREEN_TRANSLATE:       translate_reload(); break;
+                default: break;
+            }
+            st->need_redraw = 1;
+            return 1;
+        }
+    }
+    return 1;
+}
+
 static void render_home_dispatch(const AppState *st) {
     if (st->elder_mode) elder_home_render(st);
-    else if (g_home_rail) render_home_rail(st);
-    else render_home(st);
+    else render_home_cute(st);
 }
 
 static void handle_home_event(AppState *st, const TouchEvent *ev) {
@@ -1025,6 +1167,10 @@ static void handle_home_event(AppState *st, const TouchEvent *ev) {
         elder_home_handle_event(st, ev);
         return;
     }
+    handle_home_event_cute(st, ev);
+    return;
+}
+#if 0
     if (ev->type == TOUCH_SWIPE_LEFT) {
         st->home_page = (st->home_page + 1) % HOME_PAGES;
         app_save_config(st);
@@ -1091,6 +1237,7 @@ static void handle_home_event(AppState *st, const TouchEvent *ev) {
         }
     }
 }
+#endif
 
 static int run_self_test(void) {
     /* Kernel RTC on Zhiban 1X stores Beijing local time; keep TZ=UTC0 to prevent musl +8h double offset */
@@ -1184,6 +1331,7 @@ int main(int argc, char **argv) {
         resume_native_launcher();
         return 1;
     }
+    if (home_assets_init() != 0) fprintf(stderr, "Warning: home assets decode failed\n");
     ui_theme_init(st.wallpaper_theme);
     gfx_build_wallpaper(st.wallpaper_theme);
     if (font_init(FONT_PATH) != 0) {
