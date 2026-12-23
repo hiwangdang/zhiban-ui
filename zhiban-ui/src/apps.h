@@ -46,7 +46,9 @@ typedef enum {
     /* 唐诗三百首（替换原电脑副屏入口） */
     SCREEN_TANGSHI,
     /* 儿歌童谣（内存卡 MP3） */
-    SCREEN_ERGE
+    SCREEN_ERGE,
+    /* 小学课程（独立课程页，SD 卡资料） */
+    SCREEN_COURSE
 } ScreenId;
 
 #define TOPBAR_H 66
@@ -258,6 +260,15 @@ void classical_study_tick(AppState *st);
 void classical_study_render(AppState *st);
 void classical_study_reload(void);
 void classical_study_stop_audio(void);
+
+/* 13e. Primary School Courses (SD card data) */
+void course_init(void);
+void course_reload(void);
+void course_shutdown(void);
+void course_handle_event(AppState *st, const TouchEvent *ev);
+void course_render(AppState *st);
+int  course_back(AppState *st);
+void course_stop_audio(void);
 
 /* 13d. Grade 1-3 English Picture Books & Bedtime Stories */
 void storybook_init(void);

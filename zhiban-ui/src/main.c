@@ -301,6 +301,7 @@ static void enter_standby(AppState *st) {
     classical_study_stop_audio();
     storybook_stop_audio();
     tangshi_stop_audio();
+    course_stop_audio();
     voice_hud_trigger_abort();
 
     gfx_clear_wallpaper(st->wallpaper_theme);
@@ -1025,7 +1026,7 @@ typedef struct {
 } CuteHomeDef;
 
 static const CuteHomeDef g_cute_apps[8] = {
-    {SCREEN_ENGLISH_STUDY,   "学习", NULL, rgb565(255, 242, 205)},
+    {SCREEN_COURSE,          "学习", NULL, rgb565(255, 242, 205)},
     {SCREEN_CLASSICAL_STUDY, "课程", NULL, rgb565(220, 240, 255)},
     {SCREEN_AUDIO_ZEN,       "影音", NULL, rgb565(255, 225, 235)},
     {SCREEN_GAME,            "游戏", NULL, rgb565(232, 225, 255)},
@@ -1145,6 +1146,7 @@ static int handle_home_event_cute(AppState *st, const TouchEvent *ev) {
             switch (next) {
                 case SCREEN_EBOOK:           ebook_reload(); break;
                 case SCREEN_AUDIO_ZEN:       zen_reload(); break;
+                case SCREEN_COURSE:          course_reload(); break;
                 case SCREEN_ENGLISH_STUDY:   english_study_reload(); break;
                 case SCREEN_CLASSICAL_STUDY: classical_study_reload(); break;
                 case SCREEN_TRANSLATE:       translate_reload(); break;
@@ -1320,7 +1322,7 @@ int main(int argc, char **argv) {
     /* 调试：--screen=N 直接进入指定页面，用于上机截图核对 */
     if (argc > 1 && strncmp(argv[1], "--screen=", 9) == 0) {
         int sid = atoi(argv[1] + 9);
-        if (sid >= 0 && sid <= SCREEN_ELDER_BRAIN) st.screen = (ScreenId)sid;
+        if (sid >= 0 && sid <= SCREEN_COURSE) st.screen = (ScreenId)sid;
     }
     st.running = 1;
     st.need_redraw = 1;
@@ -1365,6 +1367,7 @@ int main(int argc, char **argv) {
     smarthome_init();
     notify_init();
     tangshi_init();
+    course_init();
     erge_init();
     flashcard_init();
     english_study_init();
@@ -1500,6 +1503,7 @@ int main(int argc, char **argv) {
             if (prev_screen == SCREEN_CLASSICAL_STUDY) classical_study_stop_audio();
             if (prev_screen == SCREEN_STORYBOOK) storybook_stop_audio();
             if (prev_screen == SCREEN_TANGSHI) tangshi_stop_audio();
+            if (prev_screen == SCREEN_COURSE) course_stop_audio();
             if (prev_screen == SCREEN_ERGE) erge_stop_audio();
             if (prev_screen == SCREEN_VIDEO) video_pause_if_playing();
             prev_screen = st.screen;
@@ -1517,6 +1521,7 @@ int main(int argc, char **argv) {
             classical_study_stop_audio();
             storybook_stop_audio();
             tangshi_stop_audio();
+            course_stop_audio();
             erge_stop_audio();
         }
 
@@ -1554,6 +1559,9 @@ int main(int argc, char **argv) {
                         zen_exit_fullscreen();
                         st.need_redraw = 1;
                         continue;
+                    } else if (evs[i].key_code == HW_KEY_BACK &&
+                               st.screen == SCREEN_COURSE && course_back(&st)) {
+                        /* 课程页逐级返回：知识点 -> 章节 -> 学科首页 -> 主界面 */
                     } else {
                         app_handle_back_to_home(&st);
                     }
@@ -1595,6 +1603,7 @@ int main(int argc, char **argv) {
                 case SCREEN_SMARTHOME:   smarthome_handle_event(&st, &evs[i]); break;
                 case SCREEN_NOTIFY:      notify_handle_event(&st, &evs[i]); break;
                 case SCREEN_TANGSHI:     tangshi_handle_event(&st, &evs[i]); break;
+                case SCREEN_COURSE:      course_handle_event(&st, &evs[i]); break;
                 case SCREEN_ERGE:        erge_handle_event(&st, &evs[i]); break;
                 case SCREEN_FLASHCARD:       flashcard_handle_event(&st, &evs[i]); break;
                 case SCREEN_ENGLISH_STUDY:   english_study_handle_event(&st, &evs[i]); break;
@@ -1659,6 +1668,7 @@ int main(int argc, char **argv) {
                 case SCREEN_SMARTHOME:   smarthome_render(&st); break;
                 case SCREEN_NOTIFY:      notify_render(&st); break;
                 case SCREEN_TANGSHI:     tangshi_render(&st); break;
+                case SCREEN_COURSE:      course_render(&st); break;
                 case SCREEN_ERGE:        erge_render(&st); break;
                 case SCREEN_FLASHCARD:       flashcard_render(&st); break;
                 case SCREEN_ENGLISH_STUDY:   english_study_render(&st); break;
@@ -1708,6 +1718,7 @@ int main(int argc, char **argv) {
     english_study_shutdown();
     flashcard_shutdown();
     tangshi_shutdown();
+    course_shutdown();
     erge_shutdown();
     notify_shutdown();
     smarthome_shutdown();
