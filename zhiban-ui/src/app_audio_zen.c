@@ -880,6 +880,14 @@ static int list_clamp_scroll(int y, int view_h) {
     return y;
 }
 
+/* Four tabs share the left 566px; the right 180px is the visualizer toggle. */
+static void zen_get_tabs(int y, Rect tabs[4]) {
+    tabs[0] = (Rect){20,  y, 135, 46};
+    tabs[1] = (Rect){163, y, 135, 46};
+    tabs[2] = (Rect){306, y, 135, 46};
+    tabs[3] = (Rect){449, y, 137, 46};
+}
+
 void zen_handle_event(AppState *st, const TouchEvent *ev) {
     int w = gfx_width(), h = gfx_height();
     int y = TOPBAR_H + 10;
@@ -959,22 +967,27 @@ void zen_handle_event(AppState *st, const TouchEvent *ev) {
 
     if (app_handle_topbar_tap(st, ev->x, ev->y, 1)) return;
 
-    Rect t0 = {20, y, 176, 46};
-    Rect t1 = {208, y, 176, 46};
-    Rect t2 = {396, y, 190, 46};
-    if (rect_contains(t0, ev->x, ev->y)) {
+    Rect tabs[4];
+    zen_get_tabs(y, tabs);
+    if (rect_contains(tabs[0], ev->x, ev->y)) {
         g_tab = 0;
         st->need_redraw = 1;
         return;
     }
-    if (rect_contains(t1, ev->x, ev->y)) {
+    if (rect_contains(tabs[1], ev->x, ev->y)) {
         g_tab = 1;
         if (!g_zen_playing) scan_songs();
         st->need_redraw = 1;
         return;
     }
-    if (rect_contains(t2, ev->x, ev->y)) {
+    if (rect_contains(tabs[2], ev->x, ev->y)) {
         g_tab = 2;
+        st->need_redraw = 1;
+        return;
+    }
+    if (rect_contains(tabs[3], ev->x, ev->y)) {
+        zen_shutdown(); /* release audio sink before FM starts */
+        st->screen = SCREEN_FM;
         st->need_redraw = 1;
         return;
     }
@@ -1414,15 +1427,14 @@ void zen_render(AppState *st) {
 
     int w = gfx_width(), h = gfx_height();
     int y = TOPBAR_H + 10;
-    Rect t0 = {20, y, 176, 46};
-    Rect t1 = {208, y, 176, 46};
-    Rect t2 = {396, y, 190, 46};
-    gfx_fill_round_rect_alpha(t0.x, t0.y, t0.w, t0.h, 12, g_tab == 0 ? COL_BLUE : COL_CARD, 225);
-    gfx_draw_text_centered(t0, "音乐播放", 20, COL_TEXT);
-    gfx_fill_round_rect_alpha(t1.x, t1.y, t1.w, t1.h, 12, g_tab == 1 ? COL_BLUE : COL_CARD, 225);
-    gfx_draw_text_centered(t1, "歌曲列表", 20, COL_TEXT);
-    gfx_fill_round_rect_alpha(t2.x, t2.y, t2.w, t2.h, 12, g_tab == 2 ? COL_BLUE : COL_CARD, 225);
-    gfx_draw_text_centered(t2, "助眠白噪音", 20, COL_TEXT);
+    Rect tabs[4];
+    zen_get_tabs(y, tabs);
+    static const char *tab_names[4] = {"音乐播放", "歌曲列表", "助眠白噪音", "网络电台"};
+    for (int ti = 0; ti < 4; ti++) {
+        gfx_fill_round_rect_alpha(tabs[ti].x, tabs[ti].y, tabs[ti].w, tabs[ti].h, 12,
+                                  g_tab == ti ? COL_BLUE : COL_CARD, 225);
+        gfx_draw_text_centered(tabs[ti], tab_names[ti], 16, COL_TEXT);
+    }
 
     if (g_tab == 0) {
         static const char *vis_names[4] = {"黑胶唱片", "频谱律动", "流光声波", "纯享歌词"};
