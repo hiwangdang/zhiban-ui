@@ -86,6 +86,21 @@ static const uint16_t g_white = rgb565(255, 255, 255);
 static const uint16_t g_green = rgb565(0, 185, 160);
 static const uint16_t g_white_soft = rgb565(240, 246, 252);
 
+static void course_utf8_trunc(char *dst, size_t cap, const char *src, int max_chars) {
+    const char *p = src, *end = src + strlen(src);
+    int n = 0;
+    while (p < end && n < max_chars) {
+        const char *prev = p;
+        if (!utf8_next(&p, end)) { p = prev; break; }
+        if ((size_t)(p - src) + 4 >= cap) { p = prev; break; }
+        n++;
+    }
+    size_t b = (size_t)(p - src);
+    memcpy(dst, src, b);
+    if (p < end && b + 3 < cap) memcpy(dst + b, "..", 3);
+    else dst[b] = '\0';
+}
+
 static void course_trim(char *s) {
     size_t n = strlen(s);
     while (n > 0 && (s[n - 1] == '\r' || s[n - 1] == '\n' || s[n - 1] == ' ' || s[n - 1] == '\t'))
@@ -442,7 +457,7 @@ static void course_draw_home(void) {
         gfx_draw_text_centered((Rect){x, y + CY(176), cw, CY(28)},
                                g_subj[i].meta[0] ? g_subj[i].meta : "未检测到资料", 17, g_ink);
         char br[96];
-        snprintf(br, sizeof(br), "%.34s", g_subj[i].brief);
+        course_utf8_trunc(br, sizeof(br), g_subj[i].brief, 22);
         gfx_draw_text_centered((Rect){x + CX(10), y + CY(216), cw - CX(20), CY(26)},
                                br, 13, g_muted);
         course_draw_progress((Rect){x + CX(20), y + CY(268), cw - CX(40), CY(10)},
@@ -658,10 +673,13 @@ void course_handle_event(AppState *st, const TouchEvent *ev) {
         if (!rect_contains(b[i], ev->x, ev->y)) continue;
         if (i == 0) {
             const CourseLesson *l = course_cur_lesson();
-            char txt[300];
+            char txt[300], lead[140];
             if (l) {
-                snprintf(txt, sizeof(txt), "%s。%.*s", l->title, 180, g_body);
-                course_speak(txt, 90);
+                snprintf(lead, sizeof(lead), "%s。", l->title);
+                course_utf8_trunc(txt, sizeof(txt), g_body, 80);
+                char joined[420];
+                snprintf(joined, sizeof(joined), "%s%s", lead, txt);
+                course_speak(joined, 90);
             }
         } else if (i == 1) {
             course_stop_audio();
